@@ -33,3 +33,14 @@ def test_zero_token_baseline_has_no_ratio():
     comparison = summary.paired(rows)
     assert comparison[0]['paired_runs'] == 1
     assert comparison[0]['token_ratio'] == ''
+
+
+def test_group_means_exclude_infrastructure_failures():
+    rows=[row('a','full_history',1,100),
+          row('b','full_history',0,10000,infra=True)]
+    group=next(r for r in summary.summarize(rows) if r['benchmark']=='all')
+    assert group['runs']==2
+    assert group['valid_judgements']==1
+    assert group['infra_failures']==1
+    assert group['mean_tokens']==100
+    assert group['resolve_rate']==1

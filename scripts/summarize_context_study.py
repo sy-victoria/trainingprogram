@@ -56,12 +56,14 @@ def summarize(rows):
         judged=[r for r in sample if r['judged'] and not r['infra_failure']]
         output.append({'benchmark':benchmark,'difficulty':difficulty,'policy':policy,
             'runs':len(sample),'valid_judgements':len(judged),
+            'infra_failures':sum(bool(r['infra_failure']) for r in sample),
+            'unjudged':sum(not r['judged'] for r in sample),
             'resolved':sum(r['resolved'] for r in judged),
             'resolve_rate':(sum(r['resolved'] for r in judged)/len(judged)) if judged else '',
-            'mean_tokens':statistics.mean(r['total_tokens'] for r in sample),
-            'median_tokens':statistics.median(r['total_tokens'] for r in sample),
-            'mean_calls':statistics.mean(r['model_calls'] for r in sample),
-            'mean_tool_calls':statistics.mean(r['tool_calls'] for r in sample)})
+            'mean_tokens':statistics.mean(r['total_tokens'] for r in judged) if judged else '',
+            'median_tokens':statistics.median(r['total_tokens'] for r in judged) if judged else '',
+            'mean_calls':statistics.mean(r['model_calls'] for r in judged) if judged else '',
+            'mean_tool_calls':statistics.mean(r['tool_calls'] for r in judged) if judged else ''})
     return output
 
 
