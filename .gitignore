@@ -17,3 +17,4 @@ vendor/
 *.tar.gz
 build/
 dist/
+~$*.docx
