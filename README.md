@@ -2,6 +2,8 @@
 
 六种上下文策略、40 道 SWE-bench Verified 与 20 道 BugsInPy 的预注册设计、运行命令和结果核验见 [执行手册](docs/context_study_runbook.md)；DeepSeek Harness、Codex、Claude Code、Hermes 的公开机制比较见 [调研](docs/context_management_research.md)。两题先导结果及实际轨迹见[阶段性报告](docs/context_study_interim_report.md)，正式矩阵尚未完成。首次作业的旧说明保留在下方，旧规划中的 27B 和三套 Agent 实测已被后续决定调整为最高 9B、仅 LangGraph 实测。实验成绩以独立判题文件和报告中的实际完成分母为准。
 
+可交给老师阅读并用于课堂讲解的 [Word 报告](deliverables/Coding_Agent_上下文管理实验报告.docx)基于截至 2026-12-01 已完成的两题、12 次独立判题，附有约 4—5 分钟的讲解顺序；其生成脚本为 `scripts/build_context_word_report.py`。完整矩阵结束后须重新生成最终版。
+
 ---
 
 # Coding Agent 与 Qwen3.5 量化实验
