@@ -14,12 +14,12 @@ def main():
     sub.add_parser("doctor")
     check_parser = sub.add_parser("check")
     check_parser.add_argument("--stage", choices=["agent", "gpu"], default="agent")
-    check_parser.add_argument("--size", choices=["0.8B", "2B", "4B"], default="0.8B")
+    check_parser.add_argument("--size", choices=["0.8B", "2B", "4B", "9B"], default="0.8B")
     sub.add_parser("selftest")
     experiment = sub.add_parser("experiment").add_subparsers(dest="operation", required=True)
     matrix = experiment.add_parser("run")
     matrix.add_argument("--id", required=True)
-    matrix.add_argument("--sizes", choices=["0.8B", "2B", "4B"], nargs="+", default=["0.8B", "2B", "4B"])
+    matrix.add_argument("--sizes", choices=["0.8B", "2B", "4B", "9B"], nargs="+", default=["0.8B", "2B", "4B"])
     matrix.add_argument("--mode", choices=["smoke", "subset", "full"], default="subset")
     matrix.add_argument("--judge", choices=["required", "defer"], default="defer")
     matrix.add_argument("--cleanup-completed", action="store_true")
@@ -27,11 +27,12 @@ def main():
     matrix_judge = experiment.add_parser("judge")
     matrix_judge.add_argument("--id", required=True)
     model = sub.add_parser("model").add_subparsers(dest="operation", required=True)
-    for operation in ("prepare", "serve", "cleanup"):
+    for operation in ("prepare", "serve", "cleanup", "quantize"):
         p = model.add_parser(operation)
-        p.add_argument("--size", choices=["0.8B", "2B", "4B"], required=True)
+        p.add_argument("--size", choices=["0.8B", "2B", "4B", "9B"], required=True)
+        if operation in {"serve", "quantize"}:
+            p.add_argument("--variant", choices=["Q4_K_M", "Q8_0"] if operation == "quantize" else ["BF16", "Q4_K_M", "Q8_0"], required=True)
         if operation == "serve":
-            p.add_argument("--variant", choices=["BF16", "Q4_K_M"], required=True)
             p.add_argument("--port", type=int, default=8080)
         if operation == "cleanup":
             p.add_argument("--target", choices=["source", "BF16", "Q4_K_M"], required=True)
@@ -42,8 +43,8 @@ def main():
         if operation in {"generate", "speed"}:
             p.add_argument("--port", type=int, default=8080)
         if operation == "generate":
-            p.add_argument("--size", choices=["0.8B", "2B", "4B"], required=True)
-            p.add_argument("--variant", choices=["BF16", "Q4_K_M"], required=True)
+            p.add_argument("--size", choices=["0.8B", "2B", "4B", "9B"], required=True)
+            p.add_argument("--variant", choices=["BF16", "Q4_K_M", "Q8_0"], required=True)
             p.add_argument("--mode", choices=["smoke", "subset", "full"], default="smoke")
             p.add_argument("--benchmark", choices=["humaneval", "mbpp"], default="humaneval")
             p.add_argument("--seed", type=int, default=2026)
@@ -104,6 +105,8 @@ def main():
             from . import models
             if args.operation == "prepare":
                 result = models.prepare(args.size)
+            elif args.operation == "quantize":
+                result = models.quantize(args.size, args.variant)
             elif args.operation == "serve":
                 result = models.serve(args.size, args.variant, args.port)
             else:

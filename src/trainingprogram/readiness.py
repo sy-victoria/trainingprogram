@@ -59,7 +59,7 @@ def check(stage="agent", size="0.8B"):
         errors.append("No GPU visible. Use GPU startup mode before model preparation or experiments.")
     elif gpu["memory_mib"] < 20 * 1024:
         errors.append("The default experiment configuration targets a GPU with at least 20GiB VRAM.")
-    minimum = {"0.8B": 6, "2B": 12, "4B": 24}[size] * 1024**3
+    minimum = {"0.8B": 6, "2B": 12, "4B": 24, "9B": 48}[size] * 1024**3
     if resources["memory_bytes"] is not None and resources["memory_bytes"] < minimum:
         errors.append(f"Container memory quota is below {minimum // 1024**3}GiB for {size} preparation.")
     if resources["cpu_cores"] is not None and resources["cpu_cores"] < 2:

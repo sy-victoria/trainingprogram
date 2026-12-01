@@ -17,7 +17,7 @@ def versions():
 
 def model_dir(size):
     if size not in versions()["models"]:
-        raise ValueError("Supported sizes: 0.8B, 2B, 4B")
+        raise ValueError("Supported sizes: " + ", ".join(versions()["models"]))
     return data_root() / "models" / size
 
 
@@ -52,6 +52,9 @@ def verify_llama():
 
 
 def prepare(size):
+    # huggingface_hub reads HF_ENDPOINT when the module is imported, so set the
+    # mirror before importing it. The cloud server cannot reach huggingface.co.
+    os.environ.setdefault("HF_ENDPOINT", os.environ.get("TP_HF_ENDPOINT", "https://hf-mirror.com"))
     from huggingface_hub import snapshot_download
     from .readiness import require_gpu
     require_gpu(size)
@@ -66,7 +69,7 @@ def prepare(size):
                     raise ValueError("Existing model revision differs from the project lock")
             return str(directory)
         # Conservative allowance for source + BF16 + quantized artifact + temporary files.
-        minimum = {"0.8B": 6, "2B": 14, "4B": 26}[size] * 1024**3
+        minimum = {"0.8B": 6, "2B": 14, "4B": 26, "9B": 50}[size] * 1024**3
         if not (directory / "source").exists() and shutil.disk_usage(directory).free < minimum:
             raise RuntimeError(f"Need at least {minimum // 1024**3} GiB free before starting {size}")
         verify_llama()
@@ -104,8 +107,36 @@ def prepare(size):
     return str(directory)
 
 
+def quantize(size, variant):
+    """Create a separately recorded quantization from the verified BF16 artifact."""
+    if variant not in {"Q8_0", "Q4_K_M"}:
+        raise ValueError('Unsupported GGUF quantization')
+    verify_llama()
+    directory = model_dir(size)
+    with exclusive(data_root() / 'models' / '.prepare.lock'):
+        baseline, source = load_artifact(size, 'BF16')
+        target = directory / (variant + '.gguf')
+        manifest = directory / (variant + '.json')
+        if target.exists() and manifest.exists():
+            _, existing = load_artifact(size, variant)
+            if existing['revision'] != source['revision'] or existing['llama_cpp'] != source['llama_cpp']:
+                raise ValueError('Existing quantization provenance mismatch')
+            return str(target)
+        if target.exists():
+            raise ValueError('Unrecorded artifact exists; inspect before replacing')
+        if shutil.disk_usage(directory).free < baseline.stat().st_size:
+            raise RuntimeError('Insufficient scratch space for conservative quantization allowance')
+        command = [str(llama_dir() / 'build/bin/llama-quantize'), str(baseline),
+                   str(target)+'.partial', variant, '8']
+        subprocess.run(command, check=True)
+        os.replace(str(target)+'.partial', target)
+        write_json(manifest, {**source, 'variant':variant, 'sha256':sha256(target),
+            'bytes':target.stat().st_size, 'command':command, 'baseline_sha256':source['sha256']})
+        return str(target)
+
+
 def load_artifact(size, variant, verify=True):
-    if variant not in {"BF16", "Q4_K_M"}:
+    if variant not in {"BF16", "Q4_K_M", "Q8_0"}:
         raise ValueError("Unsupported variant")
     directory = model_dir(size)
     manifest = read_json(directory / (variant + ".json"))
@@ -113,6 +144,28 @@ def load_artifact(size, variant, verify=True):
     if verify and sha256(path) != manifest["sha256"]:
         raise ValueError("Model artifact hash mismatch")
     return path, manifest
+
+
+def free_gpus():
+    raw = subprocess.check_output(["nvidia-smi", "--query-gpu=uuid,memory.free,utilization.gpu",
+                                   "--format=csv,noheader,nounits"], text=True)
+    cards = []
+    for line in raw.splitlines():
+        gpu, free, util = [part.strip() for part in line.split(",")]
+        cards.append((int(free), int(util), gpu))
+    return cards
+
+
+def select_gpus(required_mib, min_free=6144):
+    chosen, total = [], 0
+    for free, util, gpu in sorted(free_gpus(), reverse=True):
+        if free < min_free:
+            continue
+        chosen.append((free, util, gpu))
+        total += free
+        if total >= required_mib:
+            break
+    return chosen, total
 
 
 def serve(size, variant, port=8080):
@@ -126,17 +179,22 @@ def serve(size, variant, port=8080):
     verify_llama()
     path, manifest = load_artifact(size, variant)
     alias = "tp-" + manifest["sha256"][:16]
+    required_mib = manifest["bytes"] // (1024 * 1024) + 2048
+    chosen, total = select_gpus(required_mib)
+    if total < required_mib:
+        raise RuntimeError(f"Not enough free GPU memory across cards: need {required_mib} MiB, found {total} MiB")
     args = [str(llama_dir() / "build/bin/llama-server"), "-m", str(path), "--alias", alias,
             "--host", "127.0.0.1", "--port", str(port), "-ngl", "99", "-c", "8192", "-np", "1",
             "--threads", "8", "--jinja", "--chat-template-kwargs", '{"enable_thinking":false}']
+    if len(chosen) > 1:
+        args += ["--tensor-split", ",".join(str(free) for free, _, _ in chosen)]
     root = data_root() / "services"
     root.mkdir(parents=True, exist_ok=True)
     key = str(port)
     with exclusive(root / (key + ".lock")):
         with (root / (key + ".log")).open("a", encoding="utf-8") as log:
             env = os.environ.copy()
-            from .common import gpu_device
-            env["CUDA_VISIBLE_DEVICES"] = gpu_device()
+            env["CUDA_VISIBLE_DEVICES"] = ",".join(gpu for _, _, gpu in chosen)
             tool_prefix = Path(tools_python()).parent.parent
             env["LD_LIBRARY_PATH"] = ":".join([str(tool_prefix / "lib"), str(tool_prefix / "targets/x86_64-linux/lib"), env.get("LD_LIBRARY_PATH", "")])
             p = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT, env=env)

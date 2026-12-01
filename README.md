@@ -1,3 +1,9 @@
+# 上下文管理对照实验（当前）
+
+六种上下文策略、40 道 SWE-bench Verified 与 20 道 BugsInPy 的预注册设计、运行命令和结果核验见 [执行手册](docs/context_study_runbook.md)；DeepSeek Harness、Codex、Claude Code、Hermes 的公开机制比较见 [调研](docs/context_management_research.md)。首次作业的旧说明保留在下方，旧规划中的 27B 和三套 Agent 实测已被后续决定调整为最高 9B、仅 LangGraph 实测。实验成绩以独立判题文件和报告中的实际完成分母为准。
+
+---
+
 # Coding Agent 与 Qwen3.5 量化实验
 
 **当前目标已扩展为最高 27B 的完整版实验。**六个模型、完整 HumanEval+/MBPP+、SWE-bench Verified、三套完整 Agent、多种量化与多随机种子，见[实施计划](docs/FULL_EXPERIMENT_PLAN.md)及[真实进度](docs/FULL_STUDY_PROGRESS.md)。下方原有 AutoDL 流程和 30 题结果属于先导阶段，不能代表完整版完成。

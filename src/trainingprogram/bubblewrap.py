@@ -44,7 +44,9 @@ class BubblewrapSandbox:
         if not command or command[0] != 'python':
             raise ValueError('Only Python workloads are supported')
         args = ['systemd-run', '--user', '--quiet', '--wait', '--pipe', '--collect', '--unit', unit,
-                '-p', 'MemoryMax=2G', '-p', 'MemorySwapMax=0', '-p', 'TasksMax=128',
+                # 8G keeps adversarial workloads bounded while allowing official MBPP
+                # tasks whose oracle materializes millions of combinations (e.g. Mbpp/255).
+                '-p', 'MemoryMax=8G', '-p', 'MemorySwapMax=0', '-p', 'TasksMax=128',
                 '-p', 'CPUAffinity=' + ' '.join(map(str, sorted(os.sched_getaffinity(0))[:2])),
                 '-p', 'SystemCallFilter=~sched_setaffinity', '-p', 'NoNewPrivileges=yes',
                 '-p', 'SystemCallErrorNumber=EPERM',

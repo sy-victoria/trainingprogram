@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import socket
+import os
+import signal
 import subprocess
 import sys
 import time
@@ -44,7 +46,30 @@ def generated(run):
     return True
 
 
-def stop_process(process):
+def stop_process(process, owned_group=False, grace_seconds=25):
+    if owned_group and os.name == 'posix':
+        # managed_service starts a private session. The group can outlive its
+        # Python leader, so clean it even when process.poll() is already set.
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            process.wait(timeout=10)
+            return
+        deadline = time.monotonic() + grace_seconds
+        while time.monotonic() < deadline:
+            process.poll()  # Reap the group leader if it exited.
+            try:
+                os.killpg(process.pid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(.1)
+        else:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        process.wait(timeout=10)
+        return
     if process.poll() is None:
         process.terminate()
         try:
@@ -68,7 +93,8 @@ def managed_service(size, variant, port=8080, timeout=300):
     log_path = data_root() / "diagnostics" / f"controller-{size}-{variant}.txt"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with log_path.open("a", encoding="utf-8") as log:
-        process = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT)
+        process = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT,
+                                   start_new_session=os.name == 'posix')
         try:
             deadline = time.monotonic() + timeout
             with httpx.Client(timeout=2, trust_env=False) as client:
@@ -86,7 +112,7 @@ def managed_service(size, variant, port=8080, timeout=300):
                     time.sleep(1)
             yield alias
         finally:
-            stop_process(process)
+            stop_process(process, owned_group=os.name == 'posix')
 
 
 def run_matrix(experiment_id, sizes, mode="subset", judging="defer", cleanup_completed=False, port=8080):

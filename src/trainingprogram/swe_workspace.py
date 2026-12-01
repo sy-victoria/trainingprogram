@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import threading
 from pathlib import Path
 
-from .common import digest, read_json, write_json, safe_name, exclusive
-from .evaluation import ensure_config
+from .common import digest, read_json, write_json, safe_name, exclusive, ensure_config
 
 
 def capture(argv, timeout=60, limit=65536):
@@ -46,7 +46,8 @@ root=pathlib.Path('/testbed').resolve()
 tool,args=json.loads(sys.argv[1])
 def path(name):
     p=root/name
-    if p.is_symlink() or not p.resolve().is_relative_to(root) or '.git' in p.relative_to(root).parts:
+    if (p.is_symlink() or os.path.commonpath([str(root),str(p.resolve())])!=str(root)
+            or '.git' in p.relative_to(root).parts):
         raise ValueError('Path leaves repository or accesses git internals')
     return p.resolve()
 def read(p):
@@ -54,6 +55,14 @@ def read(p):
     return p.read_text()
 if tool=='read_file':
     result=read(path(args['path']))
+elif tool=='read_file_range':
+    start,end=int(args['start_line']),int(args['end_line'])
+    if start<1 or end<start or end-start>=120:
+        raise ValueError('Read range must contain 1 to 120 lines')
+    lines=read(path(args['path'])).splitlines()
+    result='\n'.join(f'{i}: {lines[i-1]}' for i in range(start,min(end,len(lines))+1))
+    if len(json.dumps(result))>3000:
+        raise ValueError('Range output exceeds 3000 characters; request fewer lines')
 elif tool=='apply_patch':
     p=path(args['path']); before=read(p)
     if hashlib.sha256(before.encode()).hexdigest()!=args['expected_sha256']:
@@ -66,9 +75,28 @@ elif tool=='apply_patch':
     if temp.exists() or temp.is_symlink(): raise ValueError('Temporary path already exists')
     with temp.open('x') as f:
         f.write(after); f.flush(); os.fsync(f.fileno())
+    os.chmod(temp,p.stat().st_mode)
     os.replace(temp,p)
     result={'path':args['path'],'sha256':hashlib.sha256(after.encode()).hexdigest()}
 else: raise ValueError('Unknown file tool')
+print(json.dumps(result))
+'''
+
+TEST_DISCOVERY = r'''
+import json,pathlib
+root=pathlib.Path('/testbed'); tests=root/'tests'
+django=tests/'runtests.py'; env=pathlib.Path('/opt/miniconda3/envs/testbed/bin/python')
+python=str(env) if env.exists() else 'python'
+if django.is_file():
+    modules=sorted(p.name for p in tests.iterdir() if p.is_dir() and (p/'tests.py').is_file())
+    result={'runner':'Django source checkout','module_names':modules[:120],
+        'command_template':python+' tests/runtests.py <module> --noinput --failfast --parallel 1',
+        'example':python+' tests/runtests.py '+('file_storage' if 'file_storage' in modules else (modules[0] if modules else '<module>'))+' --noinput --failfast --parallel 1'}
+elif (root/'manage.py').is_file():
+    result={'runner':'Django application','command_template':python+' manage.py test <app>'}
+elif (root/'pytest.ini').is_file() or (root/'pyproject.toml').is_file():
+    result={'runner':'Python project','command_template':python+' -m pytest <test_path>'}
+else: result={'runner':'unknown','note':'Inspect repository test documentation.'}
 print(json.dumps(result))
 '''
 
@@ -87,8 +115,17 @@ def entries(commit):
     return result
 base,head=sys.argv[1:]
 a,b=entries(base),entries(head)
-if a!=b: raise ValueError('Image source content differs from dataset base commit')
-print(hashlib.sha256(repr(a).encode()).hexdigest())
+changed=subprocess.check_output(['git','-C','/testbed','diff','--name-only','-z',base,head]).split(b'\0')
+changed=[p.decode('utf-8','surrogateescape') for p in changed if p]
+allowed={'pyproject.toml','setup.cfg','tox.ini'}
+if not set(changed)<=allowed: raise ValueError('Image source or tests differ from dataset base commit: '+repr(changed))
+original=[item for item in a if item[3].decode('utf-8','surrogateescape') not in allowed]
+image=[item for item in b if item[3].decode('utf-8','surrogateescape') not in allowed]
+if original!=image: raise ValueError('Image source content differs from dataset base commit')
+diff=subprocess.check_output(['git','-C','/testbed','diff','--binary',base,head])
+if len(diff)>100000: raise ValueError('Image environment setup diff exceeds limit')
+print(json.dumps({'source_content_hash':hashlib.sha256(repr(original).encode()).hexdigest(),
+                  'setup_changed_paths':changed,'setup_diff_sha256':hashlib.sha256(diff).hexdigest()}))
 '''
 
 SNAPSHOT = r'''
@@ -104,7 +141,8 @@ for raw in sorted(git('ls-files','--others','--exclude-standard','-z').split(b'\
     if p.is_symlink():
         h.update(b'link\0'+os.fsencode(os.readlink(p)))
     else:
-        if not p.resolve().is_relative_to(root): raise ValueError('File escapes workspace')
+        if os.path.commonpath([str(root),str(p.resolve())])!=str(root):
+            raise ValueError('File escapes workspace')
         with p.open('rb') as f:
             while chunk:=f.read(1048576): h.update(chunk)
 print(h.hexdigest())
@@ -117,9 +155,11 @@ class DockerWorkspace:
         self.issue = issue
         self.identity = digest({"directory": str(self.directory), "issue": issue})
         self.name = "tp-swe-" + self.identity[:20]
+        self.python = "python3"
         self.config = {"issue": issue, "memory_gib": memory_gib, "cpus": cpus,
                        "network": "none", "pids": 512, "schema": 1}
-        if "@sha256:" not in issue["image"]:
+        if not (re.fullmatch(r'[^\s@]+@sha256:[0-9a-f]{64}', issue["image"]) or
+                re.fullmatch(r'sha256:[0-9a-f]{64}', issue["image"])):
             raise ValueError("Pinned image required")
         if not 1 <= memory_gib <= 12 or not 0 < cpus <= 4:
             raise ValueError("Invalid local worker resource limits")
@@ -165,16 +205,19 @@ class DockerWorkspace:
                     self.issue["image"], "-lc", "sleep infinity")
                 write_json(self.directory / "created.json", {"container": self.name})
             self._checked("start", self.name)
+            self.python = self._checked("exec", self.name, "sh", "-c",
+                "if test -x /opt/miniconda3/bin/python; then printf /opt/miniconda3/bin/python; else printf python3; fi")
             head = self._checked("exec", self.name, "git", "-C", "/testbed", "rev-parse", "HEAD")
             baseline_path = self.directory / "baseline.json"
             if baseline_path.exists():
                 matches = head == read_json(baseline_path)["image_head"]
             else:
                 try:
-                    content_hash = self._checked("exec", self.name, "/opt/miniconda3/bin/python", "-c",
+                    baseline = json.loads(self._checked("exec", self.name, self.python, "-c",
                                                  VERIFY_TREE, self.issue["base_commit"], head)
+                    )
                     write_json(baseline_path, {"image_head": head, "dataset_base": self.issue["base_commit"],
-                                              "source_content_hash": content_hash})
+                                              **baseline})
                     matches = True
                 except RuntimeError:
                     matches = False
@@ -191,7 +234,7 @@ class DockerWorkspace:
 
     def fingerprint(self):
         self._inspect()
-        return self._checked("exec", self.name, "/opt/miniconda3/bin/python", "-c", SNAPSHOT)
+        return self._checked("exec", self.name, self.python, "-c", SNAPSHOT)
 
     def stop(self):
         if self._inspect() is not None:
@@ -199,7 +242,7 @@ class DockerWorkspace:
 
     def call(self, tool, args, operation_id, timeout=60):
         safe_name(operation_id)
-        if tool not in {"read_file", "apply_patch", "shell"}:
+        if tool not in {"read_file", "read_file_range", "apply_patch", "discover_tests", "shell"}:
             raise ValueError("Unknown workspace tool")
         if not 0 < timeout <= 300:
             raise ValueError("Tool timeout out of range")
@@ -216,12 +259,15 @@ class DockerWorkspace:
             item = self._inspect()
             if item is None or not item["State"]["Running"]:
                 raise RuntimeError("Workspace not running; explicit start required")
-            if tool == "shell":
+            if tool == "discover_tests":
+                if args: raise ValueError('discover_tests takes no arguments')
+                argv = [self.python, "-c", TEST_DISCOVERY]
+            elif tool == "shell":
                 if set(args) != {"command"} or not isinstance(args["command"], str) or len(args["command"]) > 16000:
                     raise ValueError("Invalid shell request")
-                argv = ["bash", "-lc", args["command"]]
+                argv = ["env", "LANG=C.UTF-8", "LC_ALL=C.UTF-8", "bash", "-lc", args["command"]]
             else:
-                argv = ["/opt/miniconda3/bin/python", "-c", FILE_TOOL, json.dumps([tool, args])]
+                argv = [self.python, "-c", FILE_TOOL, json.dumps([tool, args])]
             write_json(journal, {"key": key, "status": "started", "tool": tool, "args": args})
             result = self._docker("exec", "--workdir", "/testbed", self.name, *argv, timeout=timeout)
             if result["timeout"]:

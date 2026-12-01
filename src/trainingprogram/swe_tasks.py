@@ -32,8 +32,9 @@ def public_issue(instance, pinned_image):
     if not re.fullmatch(r"[^\s@]+@sha256:[0-9a-f]{64}", pinned_image):
         raise ValueError("Agent environment must use an immutable image digest")
     expected_repo = instance["image"].split("@")[0].rsplit(":", 1)[0]
-    if pinned_image.split("@")[0] != expected_repo:
-        raise ValueError("Pinned image repository differs from official instance image")
+    epoch_repo = "ghcr.io/epoch-research/swe-bench.eval.x86_64." + instance["instance_id"]
+    if pinned_image.split("@")[0] not in {expected_repo, epoch_repo}:
+        raise ValueError("Pinned image repository differs from the approved instance registries")
     commit = instance["base_commit"]
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("Invalid base commit")

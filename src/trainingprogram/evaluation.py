@@ -17,7 +17,7 @@ import psutil
 from .client import ModelClient
 from .common import ROOT, data_root, write_json, read_json, digest, exclusive, environment, safe_name, sha256
 from .models import load_artifact, versions
-from .common import gpu_device
+from .common import gpu_device, ensure_config
 from .sandbox import DockerSandbox, SandboxUnavailable, get_sandbox
 
 DATA_URL = "https://github.com/evalplus/humanevalplus_release/releases/download/v0.1.10/HumanEvalPlus.jsonl.gz"
@@ -44,7 +44,7 @@ def dataset(benchmark="humaneval"):
             if len(problems) != count or len({p["task_id"] for p in problems}) != count:
                 raise ValueError(f"Unexpected {name} dataset shape")
             write_json(path, {"url": url, "version": version, "raw_sha256": hashlib.sha256(raw).hexdigest(),
-                              "problems": {p["task_id"]: p for p in problems}})
+                              "problems": {p["task_id"]: p for p in problems}}, allow_nonfinite=True)
         data = read_json(path)
         if len(data["problems"]) != count or data["version"] != version or data["url"] != url:
             raise ValueError("Cached dataset metadata mismatch")
@@ -115,15 +115,6 @@ class ResourceMonitor:
                 "sampling_interval_s": 1, "gpu_scope": f"entire GPU {gpu_device()}; run without other GPU workloads"}
 
 
-def ensure_config(run, config):
-    path = Path(run) / "config.json"
-    if path.exists():
-        if read_json(path) != config:
-            raise ValueError("Run configuration changed. Choose a NEW --run ID; results cannot be mixed.")
-    else:
-        write_json(path, config)
-
-
 def task_filename(task_id):
     if not re.fullmatch(r"(?:HumanEval|Mbpp)/\d+", task_id):
         raise ValueError("Unexpected task ID")
@@ -163,7 +154,9 @@ def generate(run_id, size, variant, mode="smoke", port=8080, client=None,
         if not (run / "environment.json").exists():
             write_json(run / "environment.json", current_environment)
             write_json(run / "artifact.json", artifact)
-            write_json(run / "problems.json", {i: data["problems"][i] for i in ids})
+            # Official MBPP+ inputs include infinities; preserve them exactly.
+            # Only trusted dataset payloads use this explicit serialization mode.
+            write_json(run / "problems.json", {i: data["problems"][i] for i in ids}, allow_nonfinite=True)
         generate_samples(run, config, data["problems"], client, service.get("pid"))
     return str(run)
 

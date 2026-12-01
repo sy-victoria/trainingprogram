@@ -1,0 +1,35 @@
+"""Check paired reporting with infrastructure and zero-token edge cases."""
+import importlib.util
+from pathlib import Path
+
+
+MODULE = Path(__file__).resolve().parents[1] / 'scripts' / 'summarize_context_study.py'
+spec = importlib.util.spec_from_file_location('context_summary', MODULE)
+summary = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(summary)
+
+
+def row(case, policy, resolved, tokens, *, infra=False):
+    return {'benchmark': 'bugsinpy', 'difficulty': 'medium',
+            'instance_id': case, 'seed': 2026, 'policy': policy,
+            'judged': True, 'infra_failure': int(infra), 'resolved': resolved,
+            'total_tokens': tokens, 'model_calls': 3, 'tool_calls': 2}
+
+
+def test_paired_excludes_infrastructure_and_uses_point_difference():
+    rows = [row('a', 'full_history', 0, 100),
+            row('a', 'sliding_window', 1, 50),
+            row('b', 'full_history', 1, 100),
+            row('b', 'sliding_window', 0, 10, infra=True)]
+    comparison = summary.paired(rows)
+    assert comparison[0]['paired_runs'] == 1
+    assert comparison[0]['resolved_delta_pp'] == 100
+    assert comparison[0]['token_ratio'] == .5
+
+
+def test_zero_token_baseline_has_no_ratio():
+    rows = [row('a', 'full_history', 0, 0),
+            row('a', 'structured_memory', 0, 0)]
+    comparison = summary.paired(rows)
+    assert comparison[0]['paired_runs'] == 1
+    assert comparison[0]['token_ratio'] == ''

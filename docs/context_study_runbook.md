@@ -1,0 +1,68 @@
+# 上下文管理对照实验：执行与核验
+
+本研究在第一次作业的 LangGraph Coding Agent 上只改变模型可见历史。目标是回答：不同上下文策略对真实软件修复任务的完成率、累计 Token、模型调用次数有何影响。六种策略的定义和主流 Harness 调研见 [context_management_research.md](context_management_research.md)。
+
+## 预注册设计
+
+- 模型：Qwen3.5-9B 的 Q4_K_M GGUF，SHA-256 `f98cb7d46bc71178ba42e3ff6e95c5d037cc4ed707456829eee0216175def7e8`。同一 llama.cpp 服务供全部组使用。模型大小和量化格式固定，不把此前第一作业不同模型的成绩混入本实验。
+- 任务：`studies/context_v8/manifest.json` 固定选出 40 道 SWE-bench Verified 和 20 道 BugsInPy。短、中、长三档；SWE 使用 Verified 的人工估时，Bugs 使用官方修复补丁复杂度作选题代理，选题信息不进 Agent 容器。
+- 随机种子：2026、2027、2028。每组同题同种子配对。采样温度 0.2、top-p 0.95、每步最多 2048 输出 Token，16,384 Token 上下文。
+- 同一 Agent 工具、系统提示、审批策略、30 次 Agent 决策上限、60 次总模型调用上限、300,000 总 Token 上限、1,800 秒活跃时间上限。历史摘要的额外模型调用计入总调用和 Token，不占 Agent 决策步数。预检的 120,000 Token 上限导致六组长题都在修复前耗尽；正式矩阵因此统一改为 300,000，上述预检数据不计入正式统计。
+- 主要指标：独立判题的任务解决率和每运行总 Token；次要指标：输入、输出、缓存输入 Token、Agent 决策次数、摘要调用次数、工具次数、活跃时长。上下文耗尽和预算耗尽均计为真实运行结果；基础设施失败单独列出。
+- 预定规模：60 题 × 6 策略 × 3 种子 = 1,080 次运行。报告须给出实际完成分母，未完成不能写成 1,080 次实测。
+
+## 数据与隔离
+
+`studies/context_v8/verified-dataset.manifest.json` 锁定 500 题官方测试集的 revision、SHA 和题目 ID。SWE 任务的 Agent 输入只有题目说明、仓库名、基准提交和镜像摘要；官方 gold patch、隐藏测试和判题脚本不进任务容器。判题用固定 revision 的 SWE-bench Harness 独立执行，结果存为 `judge-result.json`。优先使用本地已有的官方任务镜像；Docker Hub 不可达时，可使用 [Epoch AI 发布的同题优化镜像](https://epoch.ai/latest/swebench-docker)，记录其 digest，并给官方判题器创建本地标签别名。每个任务只选定一个镜像版本，所有策略和种子共享它。
+
+BugsInPy 须先用官方 `bug.info`、`requirements.txt`、`setup.sh`、`run_test.sh` 和记录的 buggy commit 构建独立镜像。每题在模型运行前必须验证：基准测试失败，官方修复补丁在另一只干净容器中通过。未达到 red/green 条件的题标记为环境无效；须按预注册排序从同难度候选中替补，不能将环境错误计为 Agent 失败。模型补丁在新容器中应用并运行同一公开回归测试，改动测试文件直接判失败。这个基准的公开测试与 SWE 的隐藏测试强度不同，两者的解决率分开报告。
+
+所有 Agent 任务容器使用无网络、无主机挂载、内存/CPU/PID 限制；模型服务、gold 数据和判题器只在任务容器外。审批采用统一的 `fixed_policy`，逐次记录批准动作；没有人工按策略差别介入。每个试验目录独立保存 SQLite checkpoint、完整消息、模型请求与用量、工具日志、补丁和判题记录。断点恢复必须匹配原配置；代码或配置改变时开新运行目录。
+
+## 环境准备和命令
+
+在可连接模型服务、可访问本地 Docker 的机器中建立项目 Python 环境，安装 `requirements/agent.lock`，并构建 `trainingprogram-swebench:02e7a74` 官方判题镜像。构建脚本见 `scripts/build_swebench_worker.ps1`。模型服务须返回准确的 `context-qwen35-9b-q4` alias，且其权重哈希与上文一致。
+
+先执行一题一个种子的闭环：
+
+```powershell
+python scripts/run_context_study.py `
+  --manifest studies/context_v8/manifest.json `
+  --dataset D:\path\verified-v5.json `
+  --dataset-manifest studies/context_v8/verified-dataset.manifest.json `
+  --run-root D:\path\context-study\swe `
+  --base-url http://127.0.0.1:28109/v1 `
+  --model context-qwen35-9b-q4 `
+  --model-sha256 f98cb7d46bc71178ba42e3ff6e95c5d037cc4ed707456829eee0216175def7e8 `
+  --case-id astropy__astropy-14309 --seed 2026
+```
+
+去掉 `--case-id` 和 `--seed` 即按 manifest 跑全部 SWE 题、三种子、六策略。运行中断时原样重试；脚本跳过已完成和已判题的运行，绝不把不同参数写进同一目录。BugsInPy 先为每题准备其 buggy commit 源码 tar.gz（文件名 `<project>__<bug-id>.tar.gz`），再运行：
+
+```powershell
+python scripts/prepare_bugsinpy_cases.py `
+  --manifest studies/context_v8/manifest.json `
+  --bugsinpy-root D:\path\BugsInPy `
+  --archives D:\path\bug-archives --output D:\path\bug-prepared
+
+python scripts/run_bugsinpy_study.py `
+  --manifest studies/context_v8/manifest.json `
+  --prepared D:\path\bug-prepared `
+  --run-root D:\path\context-study\bugs `
+  --base-url http://127.0.0.1:28109/v1 `
+  --model context-qwen35-9b-q4 `
+  --model-sha256 f98cb7d46bc71178ba42e3ff6e95c5d037cc4ed707456829eee0216175def7e8
+```
+
+`prepare_bugsinpy_cases.py` 的源码归档必须从 `project.info` 指定的 GitHub URL 的 `bug.info` 所列 commit 生成；若无法验证，禁止直接开始模型实验。正式运行日志和模型请求不要提交 GitHub。
+
+生成可核验的逐运行 CSV、分组统计和相对完整历史的配对差值：
+
+```powershell
+python scripts/summarize_context_study.py `
+  --manifest studies/context_v8/manifest.json `
+  --run-root D:\path\context-study\swe `
+  --output D:\path\context-study\swe-summary
+```
+
+对 Bugs 根目录重复一次统计。正式报告应给出各组的有效判题分母、短中长任务分层、三个种子的波动范围、配对任务差值，并引用至少一段原始工具与模型轨迹说明成败。小样本预检只能证明管线可用，不能代替 1,080 次研究矩阵。

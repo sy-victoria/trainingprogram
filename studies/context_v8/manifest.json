@@ -1,0 +1,411 @@
+{
+  "status": "candidates_unverified",
+  "selection_seed": "context-study-2026",
+  "counts": {
+    "swebench_verified": 40,
+    "bugsinpy": 20
+  },
+  "cases": [
+    {
+      "benchmark": "swebench_verified",
+      "id": "astropy__astropy-14309",
+      "repo": "astropy/astropy",
+      "difficulty": "short"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "django__django-11179",
+      "repo": "django/django",
+      "difficulty": "short"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "matplotlib__matplotlib-24177",
+      "repo": "matplotlib/matplotlib",
+      "difficulty": "short"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pallets__flask-5014",
+      "repo": "pallets/flask",
+      "difficulty": "short"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "psf__requests-2317",
+      "repo": "psf/requests",
+      "difficulty": "short"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pydata__xarray-6461",
+      "repo": "pydata/xarray",
+      "difficulty": "short"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pylint-dev__pylint-7277",
+      "repo": "pylint-dev/pylint",
+      "difficulty": "short"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pytest-dev__pytest-6202",
+      "repo": "pytest-dev/pytest",
+      "difficulty": "short"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "scikit-learn__scikit-learn-14983",
+      "repo": "scikit-learn/scikit-learn",
+      "difficulty": "short"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "sphinx-doc__sphinx-9711",
+      "repo": "sphinx-doc/sphinx",
+      "difficulty": "short"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "astropy__astropy-7671",
+      "repo": "astropy/astropy",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "django__django-15554",
+      "repo": "django/django",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "matplotlib__matplotlib-22865",
+      "repo": "matplotlib/matplotlib",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "mwaskom__seaborn-3069",
+      "repo": "mwaskom/seaborn",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "psf__requests-2931",
+      "repo": "psf/requests",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pydata__xarray-4695",
+      "repo": "pydata/xarray",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pylint-dev__pylint-6528",
+      "repo": "pylint-dev/pylint",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pytest-dev__pytest-7490",
+      "repo": "pytest-dev/pytest",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "scikit-learn__scikit-learn-10844",
+      "repo": "scikit-learn/scikit-learn",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "sphinx-doc__sphinx-8593",
+      "repo": "sphinx-doc/sphinx",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "sympy__sympy-13615",
+      "repo": "sympy/sympy",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "astropy__astropy-8707",
+      "repo": "astropy/astropy",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "django__django-16082",
+      "repo": "django/django",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "matplotlib__matplotlib-26291",
+      "repo": "matplotlib/matplotlib",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "mwaskom__seaborn-3187",
+      "repo": "mwaskom/seaborn",
+      "difficulty": "medium"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "astropy__astropy-13398",
+      "repo": "astropy/astropy",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "django__django-13128",
+      "repo": "django/django",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pydata__xarray-3993",
+      "repo": "pydata/xarray",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pylint-dev__pylint-4551",
+      "repo": "pylint-dev/pylint",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pytest-dev__pytest-5787",
+      "repo": "pytest-dev/pytest",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "scikit-learn__scikit-learn-25102",
+      "repo": "scikit-learn/scikit-learn",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "sphinx-doc__sphinx-9461",
+      "repo": "sphinx-doc/sphinx",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "sympy__sympy-17630",
+      "repo": "sympy/sympy",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "astropy__astropy-14369",
+      "repo": "astropy/astropy",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "django__django-13344",
+      "repo": "django/django",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pydata__xarray-6992",
+      "repo": "pydata/xarray",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pylint-dev__pylint-8898",
+      "repo": "pylint-dev/pylint",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "pytest-dev__pytest-6197",
+      "repo": "pytest-dev/pytest",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "sphinx-doc__sphinx-11510",
+      "repo": "sphinx-doc/sphinx",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "swebench_verified",
+      "id": "sympy__sympy-13852",
+      "repo": "sympy/sympy",
+      "difficulty": "long"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "PySnooper__3",
+      "repo": "PySnooper",
+      "difficulty": "short",
+      "python_version": "3.8.1",
+      "buggy_commit": "6e3d797be3fa0a746fb5b1b7c7fea78eb926c208"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "black__19",
+      "repo": "black",
+      "difficulty": "short",
+      "python_version": "3.8.3",
+      "buggy_commit": "337a4199f90ca48a19cf26511e0cec330b13bd4e"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "fastapi__11",
+      "repo": "fastapi",
+      "difficulty": "short",
+      "python_version": "3.8.3",
+      "buggy_commit": "bf229ad5d830eb5320f966d51a55e590e8d57008"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "luigi__32",
+      "repo": "luigi",
+      "difficulty": "short",
+      "python_version": "3.8.3",
+      "buggy_commit": "7233a0cc3e34c7c14259b1fa046f66332914f410"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "matplotlib__2",
+      "repo": "matplotlib",
+      "difficulty": "short",
+      "python_version": "3.8.1",
+      "buggy_commit": "2a3707d9c3472b1a010492322b6946388d4989ae"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "pandas__164",
+      "repo": "pandas",
+      "difficulty": "short",
+      "python_version": "3.8.3",
+      "buggy_commit": "ac69333"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "sanic__4",
+      "repo": "sanic",
+      "difficulty": "short",
+      "python_version": "3.8.3",
+      "buggy_commit": "e506c89304948bba593e8603ecace1c495b06fd5"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "scrapy__10",
+      "repo": "scrapy",
+      "difficulty": "short",
+      "python_version": "3.8.3",
+      "buggy_commit": "6cc83c041eac36e7688dbd9c4c55487a43b622e0"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "spacy__4",
+      "repo": "spacy",
+      "difficulty": "short",
+      "python_version": "3.8.3",
+      "buggy_commit": "abd5c06374eab5db0cf897b73543b1f3eb007e12"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "black__3",
+      "repo": "black",
+      "difficulty": "short",
+      "python_version": "3.8.3",
+      "buggy_commit": "8126b4f6a9342290de4655e6a8a78cd288ce7daa"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "PySnooper__2",
+      "repo": "PySnooper",
+      "difficulty": "medium",
+      "python_version": "3.8.1",
+      "buggy_commit": "e21a31162f4c54be693d8ca8260e42393b39abd3"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "black__2",
+      "repo": "black",
+      "difficulty": "medium",
+      "python_version": "3.8.3",
+      "buggy_commit": "c8ca6b2b9ff3510bee12129824cebfc2fc51e5b2"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "fastapi__3",
+      "repo": "fastapi",
+      "difficulty": "medium",
+      "python_version": "3.8.3",
+      "buggy_commit": "869c7389e22dc9ad659940fa271da76c4f3ba3b1"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "luigi__23",
+      "repo": "luigi",
+      "difficulty": "medium",
+      "python_version": "3.8.3",
+      "buggy_commit": "c707253572deb795a900c3e07d21eee591a55fca"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "matplotlib__12",
+      "repo": "matplotlib",
+      "difficulty": "medium",
+      "python_version": "3.8.1",
+      "buggy_commit": "e92685a26442bfced06067934f34c104487583a8"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "black__6",
+      "repo": "black",
+      "difficulty": "long",
+      "python_version": "3.8.3",
+      "buggy_commit": "8c8adedc2a74a494c24f93e405b6418ac32f54cd"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "fastapi__1",
+      "repo": "fastapi",
+      "difficulty": "long",
+      "python_version": "3.8.3",
+      "buggy_commit": "766157bfb4e7dfccba09ab398e8ec444d14e947c"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "matplotlib__15",
+      "repo": "matplotlib",
+      "difficulty": "long",
+      "python_version": "3.8.1",
+      "buggy_commit": "6a8e39f4eba28e99d7b1dd454b001b987dd0bbca"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "pandas__92",
+      "repo": "pandas",
+      "difficulty": "long",
+      "python_version": "3.8.3",
+      "buggy_commit": "f2b213c"
+    },
+    {
+      "benchmark": "bugsinpy",
+      "id": "scrapy__16",
+      "repo": "scrapy",
+      "difficulty": "long",
+      "python_version": "3.8.3",
+      "buggy_commit": "73a5571c6044d5aea47b4f973e325c2f3d4e25dc"
+    }
+  ],
+  "note": "Difficulty is selection metadata; source patches and hidden test metadata are excluded."
+}

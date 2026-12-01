@@ -15,6 +15,8 @@ def test_public_issue_excludes_gold_tests_hints_and_future_fields():
     result = public_issue(row, "swebench/instance@sha256:" + "b"*64)
     assert set(result) == {"instance_id", "repo", "base_commit", "problem_statement", "image"}
     assert "secret" not in json.dumps(result)
+    epoch = "ghcr.io/epoch-research/swe-bench.eval.x86_64.org__repo-1@sha256:" + "b"*64
+    assert public_issue(row, epoch)["image"] == epoch
     with pytest.raises(ValueError, match="immutable"):
         public_issue(row, row["image"])
     with pytest.raises(ValueError, match="repository"):
