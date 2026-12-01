@@ -6,7 +6,7 @@
 
 # Coding Agent 与 Qwen3.5 量化实验
 
-**当前目标已扩展为最高 27B 的完整版实验。**六个模型、完整 HumanEval+/MBPP+、SWE-bench Verified、三套完整 Agent、多种量化与多随机种子，见[实施计划](docs/FULL_EXPERIMENT_PLAN.md)及[真实进度](docs/FULL_STUDY_PROGRESS.md)。下方原有 AutoDL 流程和 30 题结果属于先导阶段，不能代表完整版完成。
+**第一次作业的历史计划。**当时曾规划最高 27B、三套 Agent 实测，见[实施计划](docs/FULL_EXPERIMENT_PLAN.md)。后来根据共享存储条件和用户确认，模型上限改为 9B，框架实测只保留 LangGraph；以[真实进度](docs/FULL_STUDY_PROGRESS.md)和独立结果文件为准。下方 AutoDL 流程和 30 题结果属于先导阶段。
 
 面向三天课程作业：**LangGraph coding agent + 自行量化 + 可复现评测**。目标机器为 AutoDL RTX 4090 24GB、90GiB 内存、25 CPU配额、Ubuntu 20.04、50GB数据盘。
 
