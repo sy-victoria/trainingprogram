@@ -15,6 +15,7 @@ from pathlib import Path
 
 BASE = ('mcr.microsoft.com/devcontainers/python@sha256:'
         '5a161dc794ee27b91b218d7f352910e197e4cbe4ea5d3ff9c70695b4f4633139')
+WINDOWS_ONLY = re.compile(r'^(?:pywin32|pypiwin32)(?:[=<>!~\[]|\s|$)',re.IGNORECASE)
 
 
 def sha256(path):
@@ -35,6 +36,14 @@ def unpack(archive, destination):
             if path.is_absolute() or '..' in path.parts:
                 raise ValueError('Unsafe source archive member')
         source.extractall(destination, filter='data')
+
+
+def linux_requirements(raw):
+    encoding='utf-16' if raw.startswith((b'\xff\xfe',b'\xfe\xff')) else 'utf-8-sig'
+    lines=raw.decode(encoding).replace('\r\n','\n').splitlines()
+    excluded=[line for line in lines if WINDOWS_ONLY.match(line.strip())]
+    filtered=[line for line in lines if not WINDOWS_ONLY.match(line.strip())]
+    return ('\n'.join(filtered)+'\n').encode(),excluded
 
 
 def prepare(row, bugs_root, archives, output):
@@ -59,7 +68,15 @@ def prepare(row, bugs_root, archives, output):
         unpack(tests_archive,context/'source')
         for name in ('requirements.txt','setup.sh','run_test.sh'):
             source=bug/name
-            (context/name).write_bytes(source.read_bytes().replace(b'\r\n',b'\n') if source.exists() else b'')
+            if name=='requirements.txt' and source.exists():
+                filtered,excluded=linux_requirements(source.read_bytes())
+                (context/name).write_bytes(filtered)
+                (context/'requirements-filter.json').write_text(
+                    json.dumps({'original_sha256':sha256(source),
+                                'installed_sha256':hashlib.sha256(filtered).hexdigest(),
+                                'excluded_windows_only':excluded},indent=2)+'\n',encoding='utf-8')
+            else:
+                (context/name).write_bytes(source.read_bytes().replace(b'\r\n',b'\n') if source.exists() else b'')
         dockerfile='''FROM {base}\nCOPY source/ /testbed/\nCOPY requirements.txt setup.sh run_test.sh /opt/bugsinpy/\nWORKDIR /testbed\nRUN python -m pip install --no-cache-dir pytest==7.4.4 && \\\n    (test ! -s /opt/bugsinpy/requirements.txt || python -m pip install --no-cache-dir -r /opt/bugsinpy/requirements.txt) && \\\n    (test ! -s /opt/bugsinpy/setup.sh || bash /opt/bugsinpy/setup.sh) && \\\n    git init && git config user.name Benchmark && git config user.email benchmark@example.invalid && \\\n    git add . && git commit -qm baseline\nENV PYTHONUNBUFFERED=1\nCMD ["sleep","infinity"]\n'''.format(base=BASE)
         dockerfile=dockerfile.replace(
             'RUN python -m pip install --no-cache-dir pytest==7.4.4 && ',
@@ -105,6 +122,8 @@ def prepare(row, bugs_root, archives, output):
             'base_image':BASE,'image_id':image_id,
             'image_head':head.stdout.strip(),'baseline_exit':baseline.returncode,
             'gold_exit':gold_test.returncode}
+    if (context/'requirements-filter.json').exists():
+        record['requirements_filter']=json.loads((context/'requirements-filter.json').read_text())
     (target/'validation.json').write_text(json.dumps(record,indent=2)+'\n',encoding='utf-8')
     if status!='validated':raise RuntimeError(f'Red/green validation failed for {case}: {target}')
     issue={'instance_id':case,'repo':project_info['github_url'],'base_commit':head.stdout.strip(),
