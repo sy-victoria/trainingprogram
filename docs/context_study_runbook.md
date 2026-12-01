@@ -56,6 +56,16 @@ python scripts/run_bugsinpy_study.py `
 
 `prepare_bugsinpy_cases.py` 的源码归档必须从 `project.info` 指定的 GitHub URL 的 `bug.info` 所列 commit 生成；若无法验证，禁止直接开始模型实验。正式运行日志和模型请求不要提交 GitHub。
 
+仓库历史下载不稳定时，可在能访问 GitHub 的机器上运行 `fetch_bugsinpy_codeload.py`，按官方 commit 从 codeload 获取源码与 `test_file` 指定的固定版测试文件；逐题输出源归档 SHA-256。使用 `--continue-on-error` 会记录缺失的旧提交并继续准备其他题，不会把这些题算作 Agent 失败。`prepare_bugsinpy_cases.py` 同样支持 `--continue-on-error`，将构建失败、原版测试未失败或官方补丁后仍未通过的题写入 `preparation-failure.json`。旧版 requirements 中的 UTF-16 编码会转为 UTF-8；Linux 镜像只排除 `pywin32`／`pypiwin32` 这两类 Windows 专用依赖，并在 `validation.json` 记录原始与实际安装文件的哈希。其他失效依赖不自动替换版本。失效题需按 `list_bugs_replacements.py` 的固定排序寻找同难度替补，替补也必须先完成红绿验证。
+
+```bash
+python3 scripts/fetch_bugsinpy_codeload.py \
+  --manifest studies/context_v8/manifest.json \
+  --bugsinpy-root /path/to/BugsInPy \
+  --archives /path/to/bug-archives \
+  --continue-on-error --max-download-seconds 900
+```
+
 生成可核验的逐运行 CSV、分组统计和相对完整历史的配对差值：
 
 ```powershell
