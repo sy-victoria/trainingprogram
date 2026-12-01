@@ -19,7 +19,7 @@ def fields(path):
     return dict(re.findall(r'^([a-z_]+)="([^"]*)"',path.read_text(),re.MULTILINE))
 
 
-def archive(url, commit, paths, destination):
+def archive(url, commit, paths, destination, *, max_download_seconds=900):
     if not re.fullmatch(r'[0-9a-f]{7,40}',commit):raise ValueError('Invalid commit')
     if not url.startswith('https://github.com/'):
         raise ValueError('Only GitHub project sources are supported')
@@ -27,21 +27,31 @@ def archive(url, commit, paths, destination):
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',repository):
         raise ValueError('Invalid GitHub repository')
     endpoint='https://codeload.github.com/'+repository+'/tar.gz/'+commit
+    deadline=time.monotonic()+max_download_seconds
     for attempt in range(4):
+        downloaded=None
         try:
-            with (urllib.request.urlopen(endpoint,timeout=120) as response,
+            if time.monotonic()>deadline:
+                raise TimeoutError(f'Archive download exceeded {max_download_seconds}s: {endpoint}')
+            with (urllib.request.urlopen(endpoint,timeout=60) as response,
                   tempfile.NamedTemporaryFile(delete=False) as temp):
-                while block:=response.read(1024*1024):temp.write(block)
+                downloaded=Path(temp.name)
+                while block:=response.read(1024*1024):
+                    if time.monotonic()>deadline:
+                        raise TimeoutError(f'Archive download exceeded {max_download_seconds}s: {endpoint}')
+                    temp.write(block)
             break
         except urllib.error.HTTPError as error:
+            if downloaded is not None:downloaded.unlink(missing_ok=True)
             if error.code == 404:
                 raise FileNotFoundError(f'Commit archive unavailable: {endpoint}') from error
             if attempt==3:raise
             time.sleep(5*(attempt+1))
         except Exception:
-            if attempt==3:raise
+            if downloaded is not None:downloaded.unlink(missing_ok=True)
+            if attempt==3 or time.monotonic()>deadline:raise
             time.sleep(5*(attempt+1))
-    downloaded=Path(temp.name)
+    if downloaded is None:raise RuntimeError('Archive download produced no file')
     selected=set(paths)
     seen=set()
     destination.parent.mkdir(parents=True,exist_ok=True)
@@ -81,6 +91,7 @@ def main():
     parser.add_argument('--case-id',action='append')
     parser.add_argument('--continue-on-error',action='store_true',
                         help='Log individual archive failures and continue other cases')
+    parser.add_argument('--max-download-seconds',type=int,default=900)
     args=parser.parse_args()
     rows=json.loads(args.manifest.read_text(encoding='utf-8'))['cases']
     for row in rows:
@@ -94,10 +105,12 @@ def main():
         source=args.archives/(row['id']+'.tar.gz')
         tests=args.archives/(row['id']+'-tests.tar.gz')
         try:
-            if not source.exists():archive(info['github_url'],bug['buggy_commit_id'],[],source)
+            if not source.exists():archive(info['github_url'],bug['buggy_commit_id'],[],source,
+                                           max_download_seconds=args.max_download_seconds)
             test_paths=[item for item in bug.get('test_file','').split(';') if item]
             if not test_paths:raise ValueError('No official test files')
-            if not tests.exists():archive(info['github_url'],bug['fixed_commit_id'],test_paths,tests)
+            if not tests.exists():archive(info['github_url'],bug['fixed_commit_id'],test_paths,tests,
+                                          max_download_seconds=args.max_download_seconds)
             print(json.dumps({'case':row['id'],'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),
                               'tests_sha256':hashlib.sha256(tests.read_bytes()).hexdigest()}),flush=True)
         except Exception as error:
