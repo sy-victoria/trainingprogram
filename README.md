@@ -1,6 +1,6 @@
 # 上下文管理对照实验（当前）
 
-六种上下文策略、40 道 SWE-bench Verified 与 20 道 BugsInPy 的预注册设计、运行命令和结果核验见 [执行手册](docs/context_study_runbook.md)；DeepSeek Harness、Codex、Claude Code、Hermes 的公开机制比较见 [调研](docs/context_management_research.md)。首次作业的旧说明保留在下方，旧规划中的 27B 和三套 Agent 实测已被后续决定调整为最高 9B、仅 LangGraph 实测。实验成绩以独立判题文件和报告中的实际完成分母为准。
+六种上下文策略、40 道 SWE-bench Verified 与 20 道 BugsInPy 的预注册设计、运行命令和结果核验见 [执行手册](docs/context_study_runbook.md)；DeepSeek Harness、Codex、Claude Code、Hermes 的公开机制比较见 [调研](docs/context_management_research.md)。两题先导结果及实际轨迹见[阶段性报告](docs/context_study_interim_report.md)，正式矩阵尚未完成。首次作业的旧说明保留在下方，旧规划中的 27B 和三套 Agent 实测已被后续决定调整为最高 9B、仅 LangGraph 实测。实验成绩以独立判题文件和报告中的实际完成分母为准。
 
 ---
 
