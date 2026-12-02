@@ -121,6 +121,24 @@ def paired(rows):
     return comparison
 
 
+def coverage(manifest, rows, seeds, policies):
+    index = {(row['instance_id'], row['seed'], row['policy']): row for row in rows}
+    result = []
+    for case in read(manifest)['cases']:
+        for seed in seeds:
+            for policy in policies:
+                row = index.get((case['id'], seed, policy))
+                status = ('missing' if row is None else
+                          'unjudged' if not row['judged'] else
+                          'infra_failure' if row['infra_failure'] else
+                          'resolved' if row['resolved'] else 'unresolved')
+                result.append({'benchmark': case['benchmark'], 'difficulty': case['difficulty'],
+                               'instance_id': case['id'], 'seed': seed,
+                               'policy': policy, 'status': status,
+                               'run_dir': row['run_dir'] if row else ''})
+    return result
+
+
 def write_csv(path,rows):
     if not rows:return
     with path.open('w',newline='',encoding='utf-8-sig') as output:
@@ -137,11 +155,16 @@ def main():
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
     rows=collect_roots(args.manifest,args.run_root)
+    config=read(args.run_root[0]/'config.json')
+    matrix=coverage(args.manifest,rows,config['seeds'],config['policies'])
     write_csv(args.output/'trials.csv',rows)
     write_csv(args.output/'strategy-summary.csv',summarize(rows))
     write_csv(args.output/'paired-differences.csv',paired(rows))
+    write_csv(args.output/'coverage.csv',matrix)
     print(json.dumps({'trials':len(rows),'judged':sum(r['judged'] for r in rows),
-        'resolved':sum(r['resolved'] for r in rows if r['judged'])}))
+        'resolved':sum(r['resolved'] for r in rows if r['judged']),
+        'coverage':{status:sum(item['status']==status for item in matrix)
+                    for status in ('resolved','unresolved','infra_failure','unjudged','missing')}}))
 
 
 if __name__=='__main__':main()

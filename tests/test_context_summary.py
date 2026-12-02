@@ -77,3 +77,15 @@ def test_distributed_roots_require_matching_provenance_and_unique_trials(tmp_pat
     manifest.write_text('{"cases": [1]}', encoding='utf-8')
     with pytest.raises(ValueError, match='Manifest does not match'):
         summary.collect_roots(manifest, roots)
+
+
+def test_coverage_keeps_missing_and_infrastructure_runs_out_of_success(tmp_path):
+    manifest = tmp_path / 'manifest.json'
+    manifest.write_text(json.dumps({'cases': [
+        {'id': 'a', 'benchmark': 'bugsinpy', 'difficulty': 'short'}]}), encoding='utf-8')
+    passed = dict(row('a', 'full_history', 1, 10), run_dir='passed')
+    failed_infra = dict(row('a', 'sliding_window', 0, 0, infra=True), run_dir='infra')
+    result = summary.coverage(manifest, [passed, failed_infra], [2026, 2027],
+                              ['full_history', 'sliding_window'])
+    assert [item['status'] for item in result] == [
+        'resolved', 'infra_failure', 'missing', 'missing']
