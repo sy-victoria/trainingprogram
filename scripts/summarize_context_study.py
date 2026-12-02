@@ -80,6 +80,16 @@ def collect_roots(manifest, roots):
     return rows
 
 
+def expand_roots(explicit, parents):
+    roots = list(explicit or [])
+    for parent in parents or []:
+        roots.extend(sorted(path for path in Path(parent).iterdir()
+                            if path.is_dir() and (path / 'config.json').exists()))
+    if not roots:
+        raise ValueError('Provide at least one --run-root or a populated --run-root-parent')
+    return roots
+
+
 def summarize(rows):
     groups=defaultdict(list)
     for row in rows:
@@ -149,13 +159,16 @@ def write_csv(path,rows):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest',type=Path,required=True)
-    parser.add_argument('--run-root',type=Path,required=True,action='append',
+    parser.add_argument('--run-root',type=Path,action='append',
                         help='Repeat for each independent run directory')
+    parser.add_argument('--run-root-parent',type=Path,action='append',
+                        help='Repeat for directories containing per-case run roots')
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
-    rows=collect_roots(args.manifest,args.run_root)
-    config=read(args.run_root[0]/'config.json')
+    roots=expand_roots(args.run_root,args.run_root_parent)
+    rows=collect_roots(args.manifest,roots)
+    config=read(roots[0]/'config.json')
     matrix=coverage(args.manifest,rows,config['seeds'],config['policies'])
     write_csv(args.output/'trials.csv',rows)
     write_csv(args.output/'strategy-summary.csv',summarize(rows))

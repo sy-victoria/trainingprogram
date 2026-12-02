@@ -89,3 +89,15 @@ def test_coverage_keeps_missing_and_infrastructure_runs_out_of_success(tmp_path)
                               ['full_history', 'sliding_window'])
     assert [item['status'] for item in result] == [
         'resolved', 'infra_failure', 'missing', 'missing']
+
+
+def test_expands_only_configured_case_roots(tmp_path):
+    parent = tmp_path / 'swe'
+    configured = parent / 'case-a'
+    configured.mkdir(parents=True)
+    (configured / 'config.json').write_text('{}', encoding='utf-8')
+    (parent / 'scratch').mkdir()
+    direct = tmp_path / 'bugs'
+    assert summary.expand_roots([direct], [parent]) == [direct, configured]
+    with pytest.raises(ValueError, match='Provide at least one'):
+        summary.expand_roots([], [parent / 'scratch'])
