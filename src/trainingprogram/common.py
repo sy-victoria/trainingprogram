@@ -49,7 +49,8 @@ def digest(value) -> str:
 def ensure_config(run, config):
     path = Path(run) / "config.json"
     if path.exists():
-        if read_json(path) != config:
+        # Compare the persisted JSON representation: tuples become arrays on disk.
+        if read_json(path) != json.loads(json.dumps(config, ensure_ascii=False)):
             raise ValueError("Run configuration changed. Choose a NEW --run ID; results cannot be mixed.")
     else:
         write_json(path, config)
