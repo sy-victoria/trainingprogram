@@ -2,10 +2,16 @@
 
 本研究在第一次作业的 LangGraph Coding Agent 上只改变模型可见历史。目标是回答：不同上下文策略对真实软件修复任务的完成率、累计 Token、模型调用次数有何影响。六种策略的定义和主流 Harness 调研见 [context_management_research.md](context_management_research.md)。
 
+## 正式清单与开发批次的界线
+
+`studies/context_v8/manifest.json` 是最初的 60 题候选清单。环境验收发现其中 10 道 BugsInPy 原题不可运行，按公开元数据顺序、同难度替补并完成红绿验证后，冻结了 [正式 v9 清单](../studies/context_v9/manifest.json)和[替换证据摘要](../studies/context_v9/replacement-audit.json)。正式清单仍为 40 道 SWE-bench Verified、20 道 BugsInPy；BugsInPy 短／中／长分别为 10／5／5 道。清单 SHA-256 为 `635c7331143e57a3a791908f1c4c9b469c7ffbc1eea4fe9955a960c37d1a45a3`。
+
+`context-study-v8`、`*-v10` 等旧清单运行只作为开发和环境预检证据，不计入 v9 的 1,080 次正式矩阵。正式矩阵的所有任务必须使用 v9 manifest；不能跨清单合并成功率或 Token 均值。生成 v9 清单使用 `scripts/freeze_context_manifest.py`，汇集已验证的 20 道 BugsInPy 输入使用 `scripts/assemble_context_prepared.py`；二者均拒绝覆盖内容不同的既有冻结产物。原始红绿日志、源码归档、镜像 ID 和本地生成的 `assembly-lock.json` 随实验结果包保存。
+
 ## 预注册设计
 
 - 模型：Qwen3.5-9B 的 Q4_K_M GGUF，SHA-256 `f98cb7d46bc71178ba42e3ff6e95c5d037cc4ed707456829eee0216175def7e8`。同一 llama.cpp 服务供全部组使用。模型大小和量化格式固定，不把此前第一作业不同模型的成绩混入本实验。
-- 任务：`studies/context_v8/manifest.json` 固定选出 40 道 SWE-bench Verified 和 20 道 BugsInPy。短、中、长三档；SWE 使用 Verified 的人工估时，Bugs 使用官方修复补丁复杂度作选题代理，选题信息不进 Agent 容器。
+- 任务：`studies/context_v9/manifest.json` 锁定 40 道 SWE-bench Verified 和 20 道经环境验证的 BugsInPy。短、中、长三档；SWE 使用 Verified 的人工估时，Bugs 使用官方修复补丁复杂度作选题代理，选题信息不进 Agent 容器。
 - 随机种子：2026、2027、2028。每组同题同种子配对。采样温度 0.2、top-p 0.95、每步最多 2048 输出 Token，16,384 Token 上下文。
 - 同一 Agent 工具、系统提示、审批策略、30 次 Agent 决策上限、60 次总模型调用上限、300,000 总 Token 上限、1,800 秒活跃时间上限。历史摘要的额外模型调用计入总调用和 Token，不占 Agent 决策步数。预检的 120,000 Token 上限导致六组长题都在修复前耗尽；正式矩阵因此统一改为 300,000，上述预检数据不计入正式统计。
 - 主要指标：独立判题的任务解决率和每运行总 Token；次要指标：输入、输出、缓存输入 Token、Agent 决策次数、摘要调用次数、工具次数、活跃时长。上下文耗尽和预算耗尽均计为真实运行结果；基础设施失败单独列出。
@@ -27,7 +33,7 @@ BugsInPy 须先用官方 `bug.info`、`requirements.txt`、`setup.sh`、`run_tes
 
 ```powershell
 python scripts/run_context_study.py `
-  --manifest studies/context_v8/manifest.json `
+  --manifest studies/context_v9/manifest.json `
   --dataset D:\path\verified-v5.json `
   --dataset-manifest studies/context_v8/verified-dataset.manifest.json `
   --run-root D:\path\context-study\swe `
@@ -41,13 +47,13 @@ python scripts/run_context_study.py `
 
 ```powershell
 python scripts/prepare_bugsinpy_cases.py `
-  --manifest studies/context_v8/manifest.json `
+  --manifest studies/context_v9/manifest.json `
   --bugsinpy-root D:\path\BugsInPy `
   --archives D:\path\bug-archives --output D:\path\bug-prepared
 
 python scripts/run_bugsinpy_study.py `
-  --manifest studies/context_v8/manifest.json `
-  --prepared D:\path\bug-prepared `
+  --manifest studies/context_v9/manifest.json `
+  --prepared D:\path\context-study-v9\bug-prepared `
   --run-root D:\path\context-study\bugs `
   --base-url http://127.0.0.1:28109/v1 `
   --model context-qwen35-9b-q4 `
@@ -60,21 +66,21 @@ python scripts/run_bugsinpy_study.py `
 
 ```powershell
 python scripts/run_context_queue.py `
-  --manifest studies/context_v8/manifest.json `
+  --manifest studies/context_v9/manifest.json `
   --dataset D:\path\verified-v5.json `
   --dataset-manifest studies/context_v8/verified-dataset.manifest.json `
   --run-root-parent D:\path\context-study\swe-queue `
   --base-url http://127.0.0.1:28109/v1 `
   --model context-qwen35-9b-q4 `
   --model-sha256 f98cb7d46bc71178ba42e3ff6e95c5d037cc4ed707456829eee0216175def7e8 `
-  --start-at pallets__flask-5014
+  --start-at astropy__astropy-14309
 ```
 
 仓库历史下载不稳定时，可在能访问 GitHub 的机器上运行 `fetch_bugsinpy_codeload.py`，按官方 commit 从 codeload 获取源码与 `test_file` 指定的固定版测试文件；逐题输出源归档 SHA-256。使用 `--continue-on-error` 会记录缺失的旧提交并继续准备其他题，不会把这些题算作 Agent 失败。`prepare_bugsinpy_cases.py` 同样支持 `--continue-on-error`，将构建失败、原版测试未失败或官方补丁后仍未通过的题写入 `preparation-failure.json`。旧版 requirements 中的 UTF-16 编码会转为 UTF-8；Linux 镜像只排除 `pywin32`／`pypiwin32` 这两类 Windows 专用依赖，并在 `validation.json` 记录原始与实际安装文件的哈希。其他失效依赖不自动替换版本。失效题需按 `list_bugs_replacements.py` 的固定排序寻找同难度替补，替补也必须先完成红绿验证。
 
 ```bash
 python3 scripts/fetch_bugsinpy_codeload.py \
-  --manifest studies/context_v8/manifest.json \
+  --manifest studies/context_v9/manifest.json \
   --bugsinpy-root /path/to/BugsInPy \
   --archives /path/to/bug-archives \
   --continue-on-error --max-download-seconds 900
@@ -84,7 +90,7 @@ python3 scripts/fetch_bugsinpy_codeload.py \
 
 ```powershell
 python scripts/summarize_context_study.py `
-  --manifest studies/context_v8/manifest.json `
+  --manifest studies/context_v9/manifest.json `
   --run-root D:\path\context-study\swe `
   --output D:\path\context-study\swe-summary
 ```
@@ -95,7 +101,7 @@ python scripts/summarize_context_study.py `
 
 ```powershell
 python scripts/summarize_context_study.py `
-  --manifest studies/context_v8/manifest.json `
+  --manifest studies/context_v9/manifest.json `
   --run-root D:\path\context-study\bugs-case-a `
   --run-root D:\path\context-study\swe-case-b `
   --output D:\path\context-study\combined-summary

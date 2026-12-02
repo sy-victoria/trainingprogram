@@ -1,0 +1,317 @@
+{
+  "candidate_manifest_sha256": "20de0dadfe66ae4fdf5806758fb2d50bde48e9844d425518d2dbd73ba75f625d",
+  "selection": "First red/green validated candidate in public metadata order, within each original difficulty stratum",
+  "inspected_candidates": [
+    {
+      "candidate": "luigi__22",
+      "difficulty": "short",
+      "outcome": "failed",
+      "evidence": {
+        "status": "preparation_failed",
+        "source_commit": null,
+        "evidence_sha256": "c9acc7ed726f50c5d6bcbafbd953198cbfa4b7e48f162a6434e41ea9117cb90f",
+        "evidence_file": "preparation-failure.json"
+      }
+    },
+    {
+      "candidate": "luigi__26",
+      "difficulty": "short",
+      "outcome": "failed",
+      "evidence": {
+        "status": "preparation_failed",
+        "source_commit": null,
+        "evidence_sha256": "81f098f92a75360fe63d767d926713c3fb09c88c30525c12213b9ec2e584c322",
+        "evidence_file": "preparation-failure.json"
+      }
+    },
+    {
+      "candidate": "scrapy__1",
+      "difficulty": "short",
+      "outcome": "validated",
+      "evidence": {
+        "status": "validated",
+        "source_commit": "c57512fa669e6f6b1b766a7639206a380f0d10ce",
+        "evidence_sha256": "efbf0a9052fc9b0bbe35e477f50b1f9e8fa69a68605306a8db85816523bf351e",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "scrapy__2",
+      "difficulty": "short",
+      "outcome": "validated",
+      "evidence": {
+        "status": "validated",
+        "source_commit": "f02c3d1dcf3e4880388d19e961e7911be5dc54ff",
+        "evidence_sha256": "ee6be30c0171e362d902a9b8d0b7020507965b72cbf7141e006fa15c447e0622",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "scrapy__11",
+      "difficulty": "short",
+      "outcome": "failed",
+      "evidence": {
+        "status": "invalid_environment",
+        "source_commit": "241bd00e76df142a24699819f8496bdec8f5c83a",
+        "evidence_sha256": "f24f4c5976316136d721434ce26c73a74560d5d128e3fdcdcaf0857f0861b98f",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "scrapy__21",
+      "difficulty": "short",
+      "outcome": "validated",
+      "evidence": {
+        "status": "validated",
+        "source_commit": "43a53aca1207a82b663fe7a90c375546ce340a8e",
+        "evidence_sha256": "6acf01ff02e72e372185d6d00b62a809b6ac0dd7ccb8d0d4dc191d04761259dd",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "scrapy__31",
+      "difficulty": "short",
+      "outcome": "validated",
+      "evidence": {
+        "status": "validated",
+        "source_commit": "5f02ef82e8560242eb34b336f385addfdef3211d",
+        "evidence_sha256": "3f513656d33a24f278094f602758e65b7922da6e1224b0b266db38e0032e2b58",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "matplotlib__14",
+      "difficulty": "short",
+      "outcome": "failed",
+      "evidence": {
+        "status": "invalid_environment",
+        "source_commit": "dbc35a9d625e162445f864b9f463c9961888e901",
+        "evidence_sha256": "595376e13d4e6b7c987de099204b5db8832b0dd2de9fb254112d285ce13c4222",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "luigi__17",
+      "difficulty": "short",
+      "outcome": "failed",
+      "evidence": {
+        "status": "preparation_failed",
+        "source_commit": null,
+        "evidence_sha256": "428b6958bb7afc4717888ff7ece47fda22b98773e250b8b925608c6568c818e9",
+        "evidence_file": "preparation-failure.json"
+      }
+    },
+    {
+      "candidate": "scrapy__38",
+      "difficulty": "short",
+      "outcome": "validated",
+      "evidence": {
+        "status": "validated",
+        "source_commit": "6cc6bbb5fc5c102271829a554772effb0444023c",
+        "evidence_sha256": "483588c7549a94e7a3cb5156a7cc2806dc1e99f6c53be3cc2b4523ae2666ef70",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "pandas__5",
+      "difficulty": "medium",
+      "outcome": "failed",
+      "evidence": {
+        "status": "preparation_failed",
+        "source_commit": null,
+        "evidence_sha256": "cd434e2d09e5400a2600dc5c79bc844502d02560a048439d078f67db298ac8fd",
+        "evidence_file": "preparation-failure.json"
+      }
+    },
+    {
+      "candidate": "black__12",
+      "difficulty": "medium",
+      "outcome": "validated",
+      "evidence": {
+        "status": "validated",
+        "source_commit": "8b340e210271a8108995fd479c55dbc0a34466bd",
+        "evidence_sha256": "c6b40440a37804099428035b12c13e9822ded7d898842bb1e9a560c5736f386b",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "black__18",
+      "difficulty": "medium",
+      "outcome": "validated",
+      "evidence": {
+        "status": "validated",
+        "source_commit": "dbe26161fa68632d608a440666a0960a32630902",
+        "evidence_sha256": "d071b93cdbc990ecd821f159741e6f694f4ce2f3dc1ef56860453d55df5e6471",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "matplotlib__4",
+      "difficulty": "medium",
+      "outcome": "failed",
+      "evidence": {
+        "status": "invalid_environment",
+        "source_commit": "793c6b05381231371267b44b107726f3878e14f2",
+        "evidence_sha256": "3fb7e811a2fa1f1c291b84110dddd892d2952bc96a74796804c4fc3fed1637f9",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "scrapy__19",
+      "difficulty": "medium",
+      "outcome": "validated",
+      "evidence": {
+        "status": "validated",
+        "source_commit": "e328a9b9dfa4fbc79c59ed4f45f757e998301c31",
+        "evidence_sha256": "f4587951f2bf649a57291124a5a1064bc4ceeaa65e60bd4dfd45d985a75f22e9",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "luigi__9",
+      "difficulty": "medium",
+      "outcome": "failed",
+      "evidence": {
+        "status": "preparation_failed",
+        "source_commit": null,
+        "evidence_sha256": "3017714e3149ce1fa7c46bf6b427bcd12da972be2a31ca18281f92fc1078740b",
+        "evidence_file": "preparation-failure.json"
+      }
+    },
+    {
+      "candidate": "black__23",
+      "difficulty": "medium",
+      "outcome": "validated",
+      "evidence": {
+        "status": "validated",
+        "source_commit": "8de552eb4f0fbf1ad84812cde71489cc00d3ed1f",
+        "evidence_sha256": "d381c637fae1292514b1f480274238dca18974f0001d797203dae0a6bb340c14",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "candidate": "black__22",
+      "difficulty": "long",
+      "outcome": "validated",
+      "evidence": {
+        "status": "validated",
+        "source_commit": "728c56c986bc5aea4d9897d3fce3159f89991b8e",
+        "evidence_sha256": "e0ea8cabdb9a8872de75e98b637c17dd71af2d3926cb130d6ee6f6cc945e8fdd",
+        "evidence_file": "validation.json"
+      }
+    }
+  ],
+  "replacements": [
+    {
+      "original": "luigi__32",
+      "replacement": "scrapy__1",
+      "difficulty": "short",
+      "original_failure": {
+        "status": "preparation_failed",
+        "source_commit": null,
+        "evidence_sha256": "45390a04d92ae10993e976ba61058f68036d1e2e3866bea01afa1d11b2b4f4ed",
+        "evidence_file": "preparation-failure.json"
+      }
+    },
+    {
+      "original": "matplotlib__2",
+      "replacement": "scrapy__2",
+      "difficulty": "short",
+      "original_failure": {
+        "status": "invalid_environment",
+        "source_commit": "2a3707d9c3472b1a010492322b6946388d4989ae",
+        "evidence_sha256": "2077eba1cf93d1d96211892ae317fb8f48372522f0194b4642a938db8b953167",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "original": "pandas__164",
+      "replacement": "scrapy__21",
+      "difficulty": "short",
+      "original_failure": {
+        "status": "source_fetch_failed",
+        "error_type": "FileNotFoundError",
+        "error": "Commit archive unavailable: https://codeload.github.com/pandas-dev/pandas/tar.gz/ac69333",
+        "evidence_sha256": "0818270edc09fd8ea068b75adaf66252c5a57b1825882726e269d33b334e4cea",
+        "evidence_file": "missing-sources-v10-out.log"
+      }
+    },
+    {
+      "original": "sanic__4",
+      "replacement": "scrapy__31",
+      "difficulty": "short",
+      "original_failure": {
+        "status": "preparation_failed",
+        "source_commit": null,
+        "evidence_sha256": "ce77796357c2f99f33bce3eecf8816f71dd8d0e302ceac202360c17f1712af29",
+        "evidence_file": "preparation-failure.json"
+      }
+    },
+    {
+      "original": "spacy__4",
+      "replacement": "scrapy__38",
+      "difficulty": "short",
+      "original_failure": {
+        "status": "preparation_failed",
+        "source_commit": null,
+        "evidence_sha256": "f50734b3568efc0e7a1bcc4bc9bfb8f142aa1ba09f27f4f877027423e3c84ddd",
+        "evidence_file": "preparation-failure.json"
+      }
+    },
+    {
+      "original": "PySnooper__2",
+      "replacement": "black__12",
+      "difficulty": "medium",
+      "original_failure": {
+        "status": "invalid_environment",
+        "source_commit": "e21a31162f4c54be693d8ca8260e42393b39abd3",
+        "evidence_sha256": "d5771a485ca2238f3c39fd4befebbfe21f00c33ba1aee87af382d1a667debbd0",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "original": "black__2",
+      "replacement": "black__18",
+      "difficulty": "medium",
+      "original_failure": {
+        "status": "invalid_environment",
+        "source_commit": "c8ca6b2b9ff3510bee12129824cebfc2fc51e5b2",
+        "evidence_sha256": "b938f916ada75317b273842de7bead71cfb9589ee3b36aa667a666b4f56d251f",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "original": "luigi__23",
+      "replacement": "scrapy__19",
+      "difficulty": "medium",
+      "original_failure": {
+        "status": "preparation_failed",
+        "source_commit": null,
+        "evidence_sha256": "e5b45ff08964b606946c490410b25fda288adff1baea491110b5c1e347032f34",
+        "evidence_file": "preparation-failure.json"
+      }
+    },
+    {
+      "original": "matplotlib__12",
+      "replacement": "black__23",
+      "difficulty": "medium",
+      "original_failure": {
+        "status": "invalid_environment",
+        "source_commit": "e92685a26442bfced06067934f34c104487583a8",
+        "evidence_sha256": "1670029bc02a34e4b8b432d5a6dd7f4a2a223cf08f5647afad973953c5e93f1b",
+        "evidence_file": "validation.json"
+      }
+    },
+    {
+      "original": "matplotlib__15",
+      "replacement": "black__22",
+      "difficulty": "long",
+      "original_failure": {
+        "status": "invalid_environment",
+        "source_commit": "6a8e39f4eba28e99d7b1dd454b001b987dd0bbca",
+        "evidence_sha256": "bddf53b6090fc7349d5363e1f4cecb143bd51d6341412b534fa7b52176b97a7f",
+        "evidence_file": "validation.json"
+      }
+    }
+  ]
+}
