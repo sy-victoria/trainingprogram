@@ -1,6 +1,7 @@
 """Produce auditable per-trial and paired context-strategy summaries."""
 import argparse
 import csv
+import hashlib
 import json
 import statistics
 from collections import defaultdict
@@ -52,10 +53,13 @@ def collect_roots(manifest, roots):
     if not roots:
         raise ValueError('At least one run root is required')
     baseline = None
+    manifest_hash = hashlib.sha256(Path(manifest).read_bytes()).hexdigest()
     rows = []
     seen = set()
     for root in roots:
         config = read(root / 'config.json')
+        if config['manifest_sha256'] != manifest_hash:
+            raise ValueError(f'Manifest does not match run configuration: {root}')
         shared = {key: config[key] for key in
                   ('manifest_sha256', 'model', 'model_sha256', 'seeds',
                    'policies', 'generation', 'limits')}
