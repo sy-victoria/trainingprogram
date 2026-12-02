@@ -1,6 +1,9 @@
 """Check paired reporting with infrastructure and zero-token edge cases."""
 import importlib.util
+import json
 from pathlib import Path
+
+import pytest
 
 
 MODULE = Path(__file__).resolve().parents[1] / 'scripts' / 'summarize_context_study.py'
@@ -44,3 +47,25 @@ def test_group_means_exclude_infrastructure_failures():
     assert group['infra_failures']==1
     assert group['mean_tokens']==100
     assert group['resolve_rate']==1
+
+
+def test_distributed_roots_require_matching_provenance_and_unique_trials(tmp_path, monkeypatch):
+    roots = [tmp_path / 'one', tmp_path / 'two']
+    config = {'manifest_sha256': 'manifest', 'model': 'qwen', 'model_sha256': 'weight',
+              'seeds': [2026], 'policies': ['full_history'],
+              'generation': {'temperature': .2}, 'limits': {'agent_decisions': 30},
+              'implementation_hashes': {'src/agent.py': 'same'}}
+    for root in roots:
+        root.mkdir()
+        (root / 'config.json').write_text(json.dumps(config), encoding='utf-8')
+    cases = {roots[0]: [row('a', 'full_history', 1, 10)],
+             roots[1]: [row('b', 'full_history', 0, 20)]}
+    monkeypatch.setattr(summary, 'collect', lambda manifest, root: cases[root])
+    assert len(summary.collect_roots(None, roots)) == 2
+    cases[roots[1]] = [row('a', 'full_history', 0, 20)]
+    with pytest.raises(ValueError, match='Duplicate trial'):
+        summary.collect_roots(None, roots)
+    changed = dict(config, model_sha256='another-weight')
+    (roots[1] / 'config.json').write_text(json.dumps(changed), encoding='utf-8')
+    with pytest.raises(ValueError, match='Run configuration differs'):
+        summary.collect_roots(None, roots)

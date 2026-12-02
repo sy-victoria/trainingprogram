@@ -46,6 +46,36 @@ def collect(manifest, root):
     return rows
 
 
+def collect_roots(manifest, roots):
+    """Merge distributed runs only when their shared experiment settings match."""
+    roots = [Path(root) for root in roots]
+    if not roots:
+        raise ValueError('At least one run root is required')
+    baseline = None
+    rows = []
+    seen = set()
+    for root in roots:
+        config = read(root / 'config.json')
+        shared = {key: config[key] for key in
+                  ('manifest_sha256', 'model', 'model_sha256', 'seeds',
+                   'policies', 'generation', 'limits')}
+        if baseline is None:
+            baseline = (shared, config['implementation_hashes'])
+        else:
+            if shared != baseline[0]:
+                raise ValueError(f'Run configuration differs: {root}')
+            for path in set(config['implementation_hashes']) & set(baseline[1]):
+                if config['implementation_hashes'][path] != baseline[1][path]:
+                    raise ValueError(f'Implementation differs in {path}: {root}')
+        for row in collect(manifest, root):
+            key = (row['instance_id'], row['seed'], row['policy'])
+            if key in seen:
+                raise ValueError(f'Duplicate trial {key} in {root}')
+            seen.add(key)
+            rows.append(row)
+    return rows
+
+
 def summarize(rows):
     groups=defaultdict(list)
     for row in rows:
@@ -97,11 +127,12 @@ def write_csv(path,rows):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest',type=Path,required=True)
-    parser.add_argument('--run-root',type=Path,required=True)
+    parser.add_argument('--run-root',type=Path,required=True,action='append',
+                        help='Repeat for each independent run directory')
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
-    rows=collect(args.manifest,args.run_root)
+    rows=collect_roots(args.manifest,args.run_root)
     write_csv(args.output/'trials.csv',rows)
     write_csv(args.output/'strategy-summary.csv',summarize(rows))
     write_csv(args.output/'paired-differences.csv',paired(rows))
