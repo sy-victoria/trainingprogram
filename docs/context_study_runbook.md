@@ -107,3 +107,13 @@ python scripts/summarize_context_study.py `
   --run-root-parent D:\path\context-study-v9\swe-gpu7 `
   --output D:\path\context-study-v9\summary
 ```
+
+正式报告统计需要再运行完整性门禁：
+
+```powershell
+python scripts/analyze_context_study.py `
+  --summary D:\path\context-study-v9\summary `
+  --output D:\path\context-study-v9\analysis
+```
+
+若 1,080 个预定组合中仍有缺失、未判题或基础设施失败，脚本会报错；仅制作标明“阶段性”的预览时可加 `--allow-partial`。输出的 `seed-summary.csv` 按基准、难度、随机种子和策略列出分母、完成率与资源消耗；`paired-strata.csv` 在同题同种子下比较各策略与完整历史，95% 区间按题目为单位进行固定种子的 bootstrap，避免把同一题的三个种子当成三个独立题目。`audit.json` 保留预定、已记录和各状态数量。正式报告只引用门禁通过的输出。
