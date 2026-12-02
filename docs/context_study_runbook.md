@@ -56,6 +56,20 @@ python scripts/run_bugsinpy_study.py `
 
 `prepare_bugsinpy_cases.py` 的源码归档必须从 `project.info` 指定的 GitHub URL 的 `bug.info` 所列 commit 生成；若无法验证，禁止直接开始模型实验。正式运行日志和模型请求不要提交 GitHub。
 
+一张 GPU 对应一个模型服务时，可用 `run_context_queue.py` 按预注册顺序连续运行 SWE 题。每题独立目录，包含三个种子、六种策略；一题的判题缺失、基础设施错误或运行器报错会停止队列并保留日志。原样重启命令会跳过已完成试验，不允许配置变化混入旧目录。
+
+```powershell
+python scripts/run_context_queue.py `
+  --manifest studies/context_v8/manifest.json `
+  --dataset D:\path\verified-v5.json `
+  --dataset-manifest studies/context_v8/verified-dataset.manifest.json `
+  --run-root-parent D:\path\context-study\swe-queue `
+  --base-url http://127.0.0.1:28109/v1 `
+  --model context-qwen35-9b-q4 `
+  --model-sha256 f98cb7d46bc71178ba42e3ff6e95c5d037cc4ed707456829eee0216175def7e8 `
+  --start-at pallets__flask-5014
+```
+
 仓库历史下载不稳定时，可在能访问 GitHub 的机器上运行 `fetch_bugsinpy_codeload.py`，按官方 commit 从 codeload 获取源码与 `test_file` 指定的固定版测试文件；逐题输出源归档 SHA-256。使用 `--continue-on-error` 会记录缺失的旧提交并继续准备其他题，不会把这些题算作 Agent 失败。`prepare_bugsinpy_cases.py` 同样支持 `--continue-on-error`，将构建失败、原版测试未失败或官方补丁后仍未通过的题写入 `preparation-failure.json`。旧版 requirements 中的 UTF-16 编码会转为 UTF-8；Linux 镜像只排除 `pywin32`／`pypiwin32` 这两类 Windows 专用依赖，并在 `validation.json` 记录原始与实际安装文件的哈希。其他失效依赖不自动替换版本。失效题需按 `list_bugs_replacements.py` 的固定排序寻找同难度替补，替补也必须先完成红绿验证。
 
 ```bash
