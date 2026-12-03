@@ -131,3 +131,14 @@ python scripts/build_context_final_report.py `
   --analysis D:\path\context-study-v10\analysis `
   --output deliverables/Coding_Agent_上下文管理实验报告_正式版.docx
 ```
+
+课堂录屏可先生成一页真实轨迹讲解稿，再按其中四步录制屏幕。脚本优先选择同题同种子、独立判题结果不同的两组；若暂无结果分叉，就选择 Token 差异最大的已判题配对，并明确注明。演示页展示工具调用及原始返回的有限摘录、补丁哈希、判题依据、Token 和模型调用数：
+
+```powershell
+python scripts/render_context_demo.py `
+  --manifest studies/context_v9/manifest.json `
+  --summary D:\path\context-study-v10\summary `
+  --output deliverables/context_study_demo.md
+```
+
+录制前先核对演示页与对应运行目录中的 `judge-result.json`、`accounting/ledger.json` 和 `workspace/control/operations/`；短摘录只帮助讲解，完整证据仍以原始文件为准。正式提交时要重新从完整矩阵生成演示页，不用阶段性预览冒充最终统计。
