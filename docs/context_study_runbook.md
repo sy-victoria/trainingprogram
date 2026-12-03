@@ -4,6 +4,8 @@
 
 长时间从本地调用云端模型时可运行 `scripts/watch_context_matrix.py --config <本地配置文件>` 监护 SSH 隧道与三条队列。配置文件不入库，需给出 `cwd`、`state_path`、每条 `tunnels` 的端口／PID／重启命令及日志路径，以及每条 `controllers` 的名称／PID／原命令／运行根目录／预期判题数／日志路径。监护器只在模型身份或 Token 计数预检失败、可证明生成请求尚未发送时重启队列；未知异常记为 `needs_audit`，不自动重新采样。`watch-state.json` 保留重启次数和当前 PID。电脑关机后进程不会自动恢复，须重新检查状态后启动监护器。
 
+监护器同时核对 PID 对应的完整命令行，因为 Windows 会复用已退出进程的 PID。若生成请求已发出后发生读超时，结果未知，禁止从该模型步骤自动重采样。应先把整个试次归档到实验根目录下的 `infra-attempts/`，记录原始账本与原因；再从同题同策略同种子的冻结输入重新运行整个试次。正式矩阵只取新完成的一次，基础设施重试次数在报告中单列；保留旧尝试供审计。
+
 本研究在第一次作业的 LangGraph Coding Agent 上只改变模型可见历史。目标是回答：不同上下文策略对真实软件修复任务的完成率、累计 Token、模型调用次数有何影响。六种策略的定义和主流 Harness 调研见 [context_management_research.md](context_management_research.md)。
 
 ## 正式清单与开发批次的界线
@@ -139,6 +141,7 @@ python scripts/build_context_final_report.py `
   --summary D:\path\context-study-v11\summary `
   --analysis D:\path\context-study-v11\analysis `
   --judge-audit D:\path\context-study-v11\judge-audit.json `
+  --infra-attempts D:\path\context-study-v11\infra-attempts `
   --output deliverables/Coding_Agent_上下文管理实验报告_正式版.docx
 ```
 
@@ -164,5 +167,8 @@ python scripts/export_context_results.py `
   --analysis D:\path\context-study-v11\analysis `
   --judge-audit D:\path\context-study-v11\judge-audit.json `
   --public-dir deliverables/context_v11_results `
+  --infra-attempts D:\path\context-study-v11\infra-attempts `
   --raw-zip D:\path\context-study-v11\raw-evidence.zip
 ```
+
+若发生完整试次的基础设施重试，公开目录中的 `infra-retries.json` 列出原因、次数与原始账本哈希；本地原始 ZIP 同时保存失败尝试的账本、请求和日志。正式结果的 1,080 条分母仍只包含每组最终完成且通过审计的一次。

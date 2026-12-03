@@ -59,12 +59,19 @@ def test_export_scrubs_paths_and_packages_locked_evidence(tmp_path):
     write(analysis/'audit.json',dict(planned=36,complete=True,**hashes))
     judge=tmp_path/'judge-audit.json'
     write(judge,dict(planned=36,complete=True,verified_judgments=36,**hashes))
+    infra=tmp_path/'infra-attempts'
+    attempt=infra/'case-swe'/'attempt1'
+    write(attempt/'retry-audit.json',{'retry_scope':'entire trial','reason':'read timeout',
+          'archived_relative_path':'infra-attempts/case-swe/attempt1','retry_number':1})
+    write(attempt/'accounting/ledger.json',{'calls':1,'inflight':{'id':1}})
     public=tmp_path/'public';raw=tmp_path/'raw.zip'
-    metadata=export(manifest,replacement,shards,summary,analysis,judge,public,raw)
+    metadata=export(manifest,replacement,shards,summary,analysis,judge,public,raw,infra)
     assert metadata['planned']==36 and metadata['model_sha256']=='f'*64
+    assert metadata['infrastructure_retry_attempts']==1
+    assert len(json.loads((public/'infra-retries.json').read_text()))==1
     assert str(tmp_path) not in (public/'trials.csv').read_text(encoding='utf-8-sig')
     assert 'raw/bugsinpy/case-bug/full_history-s2026' in (public/'trials.csv').read_text(encoding='utf-8-sig')
     with zipfile.ZipFile(raw) as archive:
-        assert len(archive.namelist())==36*5
+        assert len(archive.namelist())==36*5+2
     with pytest.raises(ValueError,match='must be empty'):
         export(manifest,replacement,shards,summary,analysis,judge,public)

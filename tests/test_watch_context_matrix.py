@@ -1,4 +1,5 @@
 import importlib.util
+import os
 from pathlib import Path
 
 
@@ -32,9 +33,14 @@ def test_completion_requires_all_judge_files(tmp_path):
     assert watch.completed({'run_root':str(root),'expected_judgments':1})
 
 
+def test_pid_reuse_does_not_count_as_original_process():
+    assert watch.alive(os.getpid())
+    assert not watch.alive(os.getpid(), ['C:/not-the-current-program/ssh.exe'])
+
+
 def test_tick_restarts_only_safe_controller_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(watch, 'healthy', lambda port: True)
-    monkeypatch.setattr(watch, 'alive', lambda pid: False)
+    monkeypatch.setattr(watch, 'alive', lambda pid, argv=None: False)
     monkeypatch.setattr(watch, 'completed', lambda controller: False)
     launches = []
     monkeypatch.setattr(watch, 'start', lambda *args: launches.append(args) or 1234)
@@ -54,3 +60,18 @@ def test_tick_restarts_only_safe_controller_failure(tmp_path, monkeypatch):
     assert state['controllers'][1]['terminal'] == 'needs_audit'
     assert not watch.tick(config, state)  # retry backoff prevents a tight loop
     assert len(launches) == 1
+
+
+def test_tick_replaces_dead_tunnel_before_any_controller_retry(tmp_path, monkeypatch):
+    monkeypatch.setattr(watch,'healthy',lambda port: False)
+    monkeypatch.setattr(watch,'alive',lambda pid,argv=None: False)
+    launches=[]
+    monkeypatch.setattr(watch,'start',lambda *args: launches.append(args) or 555)
+    state={'tunnels':[{'port':28110,'pid':43524,'argv':['ssh.exe','-N'],
+                       'attempts':0,'out_log':str(tmp_path/'out'),
+                       'err_log':str(tmp_path/'err')}],
+           'controllers':[{'name':'queue','pid':0,'argv':['python','queue.py']} ]}
+    assert watch.tick({'cwd':str(tmp_path),'state_path':str(tmp_path/'state.json')},state)
+    assert state['tunnels'][0]['pid']==555 and state['tunnels'][0]['attempts']==1
+    assert state['controllers'][0]['pid']==0
+    assert len(launches)==1

@@ -45,16 +45,22 @@ def test_final_report_uses_judged_matrix_and_actual_trace(tmp_path):
     judge_audit=tmp_path/'judge-audit.json'
     judge_audit.write_text(json.dumps(dict(complete=True,planned=36,
                                          verified_judgments=36,**sources)))
+    infra=tmp_path/'infra-attempts'
+    retry=infra/'case-long'/'attempt1'/'retry-audit.json'
+    retry.parent.mkdir(parents=True)
+    retry.write_text(json.dumps({'original_relative_path':'swe-gpu6/case-long/history_summary-s2026',
+                                 'reason':'read timeout','retry_scope':'entire trial'}))
     output = tmp_path/'teacher.docx'
-    result = build(manifest,summary_dir,analysis_dir,judge_audit,output)
+    result = build(manifest,summary_dir,analysis_dir,judge_audit,output,infra)
     assert result['complete'] and result['planned']==36
     document = docx.Document(output)
     paragraphs = '\n'.join(item.text for item in document.paragraphs)
     assert '研究目的' in paragraphs and '实际运行记录' in paragraphs
     assert 'case-long' in paragraphs and '2026' in paragraphs
+    assert '基础设施重试共 1 次' in paragraphs
     assert len(document.tables)>=4
 
     judge_audit.write_text(json.dumps(dict(complete=True,planned=36,
                                          verified_judgments=35,**sources)))
     with pytest.raises(ValueError,match='Not all independent judgments'):
-        build(manifest,summary_dir,analysis_dir,judge_audit,tmp_path/'invalid.docx')
+        build(manifest,summary_dir,analysis_dir,judge_audit,tmp_path/'invalid.docx',infra)

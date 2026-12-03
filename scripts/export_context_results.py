@@ -100,8 +100,28 @@ def provenance_rows(trials):
     return output
 
 
+def infrastructure_attempts(folder):
+    if folder is None:
+        return []
+    output = []
+    for path in sorted(Path(folder).glob('**/retry-audit.json')):
+        entry = json.loads(path.read_text(encoding='utf-8'))
+        if entry.get('retry_scope') != 'entire trial' or not entry.get('reason'):
+            raise ValueError(f'Incomplete infrastructure retry audit: {path}')
+        relative = Path(entry.get('archived_relative_path',''))
+        if (relative.is_absolute() or not relative.parts or relative.parts[0] != 'infra-attempts'
+                or '..' in relative.parts or (Path(folder).parent/relative).resolve() != path.parent.resolve()):
+            raise ValueError(f'Infrastructure retry path differs from archive: {path}')
+        ledger = path.parent/'accounting'/'ledger.json'
+        if not ledger.exists():
+            raise ValueError(f'Infrastructure retry lost original ledger: {path}')
+        output.append({**entry,'retry_audit_sha256':digest(path),
+                       'original_ledger_sha256':digest(ledger)})
+    return output
+
+
 def export(manifest, replacement_audit, shards, summary, analysis,
-           judge_audit, public_dir, raw_zip=None):
+           judge_audit, public_dir, raw_zip=None, infra_attempts=None):
     specification = json.loads(manifest.read_text(encoding='utf-8'))
     planned = len(specification['cases']) * 3 * 6
     coverage,trials,hashes = audit_sources(summary,analysis,judge_audit,planned)
@@ -112,6 +132,7 @@ def export(manifest, replacement_audit, shards, summary, analysis,
     if public_dir.exists() and any(public_dir.iterdir()):
         raise ValueError(f'Public export directory must be empty: {public_dir}')
     provenance = provenance_rows(trials)
+    retries = infrastructure_attempts(infra_attempts)
     configs = {}
     for row in trials:
         config = json.loads((Path(row['run_dir']).parents[2]/'config.json').read_text(encoding='utf-8'))
@@ -146,9 +167,12 @@ def export(manifest, replacement_audit, shards, summary, analysis,
     metadata={'planned':planned,'source_commit':source_commit,
               'manifest_sha256':digest(manifest),'input_csv_sha256':hashes,
               'model_sha256':next(iter(model_hashes)),
+              'infrastructure_retry_attempts':len(retries),
               'raw_evidence':'Separate local ZIP; public CSV paths are relative and contain no workstation paths'}
     (public_dir/'export.json').write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+'\n',
                                           encoding='utf-8')
+    (public_dir/'infra-retries.json').write_text(
+        json.dumps(retries,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     if raw_zip is not None:
         raw_zip.parent.mkdir(parents=True,exist_ok=True)
         with zipfile.ZipFile(raw_zip,'w',compression=zipfile.ZIP_DEFLATED,
@@ -156,6 +180,19 @@ def export(manifest, replacement_audit, shards, summary, analysis,
             for row in trials:
                 for name,path in raw_files(Path(row['run_dir']),row['benchmark']):
                     archive.write(path,f'{public_path(row)}/{name}')
+            if infra_attempts is not None:
+                folder = Path(infra_attempts)
+                for record in retries:
+                    attempt = folder.parent/record['archived_relative_path']
+                    if not attempt.resolve().is_relative_to(folder.resolve()):
+                        raise ValueError(f'Infrastructure attempt escaped archive root: {attempt}')
+                    for pattern in ('retry-audit.json','console.log','accounting/ledger.json',
+                                    'accounting/requests/*.json','accounting/model/*.json',
+                                    'workspace/langgraph/model_steps/*.json',
+                                    'workspace/langgraph/summaries/*.json'):
+                        for path in sorted(attempt.glob(pattern)):
+                            archive.write(path,record['archived_relative_path']+'/'
+                                          +path.relative_to(attempt).as_posix())
     return metadata
 
 
@@ -169,9 +206,11 @@ def main():
     parser.add_argument('--judge-audit',type=Path,required=True)
     parser.add_argument('--public-dir',type=Path,required=True)
     parser.add_argument('--raw-zip',type=Path)
+    parser.add_argument('--infra-attempts',type=Path)
     args=parser.parse_args()
     print(json.dumps(export(args.manifest,args.replacement_audit,args.shards,
-        args.summary,args.analysis,args.judge_audit,args.public_dir,args.raw_zip),
+        args.summary,args.analysis,args.judge_audit,args.public_dir,args.raw_zip,
+        args.infra_attempts),
         ensure_ascii=False))
 
 

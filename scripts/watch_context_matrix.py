@@ -26,7 +26,7 @@ def save(path, value):
     temp.replace(path)
 
 
-def alive(pid):
+def alive(pid, argv=None):
     if not pid:
         return False
     try:
@@ -35,7 +35,15 @@ def alive(pid):
         return False
     try:
         process = psutil.Process(pid)
-        return process.is_running() and process.status() != psutil.STATUS_ZOMBIE
+        if not process.is_running() or process.status() == psutil.STATUS_ZOMBIE:
+            return False
+        if argv is None:
+            return True
+        actual = process.cmdline()
+        expected = list(argv)
+        return (len(actual) == len(expected)
+                and os.path.normcase(actual[0]) == os.path.normcase(expected[0])
+                and actual[1:] == expected[1:])
     except (OSError, psutil.Error):
         return False
 
@@ -86,7 +94,7 @@ def tick(config, state):
     for tunnel in state['tunnels']:
         if healthy(tunnel['port']):
             continue
-        if alive(tunnel['pid']):
+        if alive(tunnel['pid'], tunnel['argv']):
             continue  # The SSH process may still be connecting; do not duplicate it.
         tunnel['attempts'] += 1
         tunnel['pid'] = start(tunnel['argv'], config['cwd'],
@@ -95,7 +103,7 @@ def tick(config, state):
     if not all(healthy(tunnel['port']) for tunnel in state['tunnels']):
         return changed
     for controller in state['controllers']:
-        if controller.get('terminal') or alive(controller['pid']):
+        if controller.get('terminal') or alive(controller['pid'], controller['argv']):
             continue
         if time.time() < controller.get('next_retry_at', 0):
             continue

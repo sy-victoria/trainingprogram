@@ -118,7 +118,8 @@ def trace_text(selected):
                if divergent else '这题没有拉开完成结果，展示的是过程与资源差异。'))
 
 
-def build(manifest_path, summary_dir, analysis_dir, judge_audit_path, output):
+def build(manifest_path, summary_dir, analysis_dir, judge_audit_path, output,
+          infra_attempts=None):
     manifest_bytes = manifest_path.read_bytes()
     manifest = json.loads(manifest_bytes)
     coverage = read_csv(summary_dir/'coverage.csv')
@@ -240,6 +241,17 @@ def build(manifest_path, summary_dir, analysis_dir, judge_audit_path, output):
             '未涵盖视觉模态，也不代表其他模型或完整商业 Harness 的表现。共享 GPU 可能影响耗时，'
             '因此以 Token、调用次数和独立判题为主要比较量。BugsInPy 使用公开回归测试，'
             '其覆盖范围小于 SWE-bench 官方测试。')
+    if infra_attempts is not None:
+        if not Path(infra_attempts).is_dir():
+            raise ValueError(f'Infrastructure attempt directory missing: {infra_attempts}')
+        retries = [json.loads(path.read_text(encoding='utf-8'))
+                   for path in sorted(Path(infra_attempts).glob('**/retry-audit.json'))]
+        doc.add_paragraph(f'基础设施重试共 {len(retries)} 次。已发出生成请求后超时的尝试保留原始账本；'
+                          '只从冻结输入重跑完整试次，不从不确定模型步骤继续。')
+        if retries:
+            table(doc,['归档试次','原因','重试范围'],
+                  [[item['original_relative_path'],item['reason'],item['retry_scope']]
+                   for item in retries])
     commit = subprocess.run(['git','rev-parse','HEAD'],capture_output=True,text=True,check=True).stdout.strip()
     doc.add_paragraph(f'复现锁定：源码提交 {commit}；题目清单 SHA-256 '
                       f'{hashlib.sha256(manifest_bytes).hexdigest()}；模型 GGUF SHA-256 '
@@ -257,9 +269,11 @@ def main():
     parser.add_argument('--summary',type=Path,required=True)
     parser.add_argument('--analysis',type=Path,required=True)
     parser.add_argument('--judge-audit',type=Path,required=True)
+    parser.add_argument('--infra-attempts',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     args = parser.parse_args()
-    print(json.dumps(build(args.manifest,args.summary,args.analysis,args.judge_audit,args.output),
+    print(json.dumps(build(args.manifest,args.summary,args.analysis,args.judge_audit,args.output,
+                           args.infra_attempts),
                      ensure_ascii=False))
 
 
