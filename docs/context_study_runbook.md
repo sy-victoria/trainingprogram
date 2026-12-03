@@ -2,6 +2,8 @@
 
 正式执行使用 `studies/context_v9/manifest.json` 的冻结题目清单与新的 `context-study-v10` 运行目录。先前 `context-study-v9` 中的 95 条运行用于发现工具参数解析缺陷，属于开发运行，不能与修复后的正式结果混算。修复后，模型返回无效 JSON 参数或一次返回多个工具调用时，Agent 会收到明确的工具错误并在原有决策预算内自行调整；原始响应和错误收据均保留。
 
+长时间从本地调用云端模型时可运行 `scripts/watch_context_matrix.py --config <本地配置文件>` 监护 SSH 隧道与三条队列。配置文件不入库，需给出 `cwd`、`state_path`、每条 `tunnels` 的端口／PID／重启命令及日志路径，以及每条 `controllers` 的名称／PID／原命令／运行根目录／预期判题数／日志路径。监护器只在模型身份或 Token 计数预检失败、可证明生成请求尚未发送时重启队列；未知异常记为 `needs_audit`，不自动重新采样。`watch-state.json` 保留重启次数和当前 PID。电脑关机后进程不会自动恢复，须重新检查状态后启动监护器。
+
 本研究在第一次作业的 LangGraph Coding Agent 上只改变模型可见历史。目标是回答：不同上下文策略对真实软件修复任务的完成率、累计 Token、模型调用次数有何影响。六种策略的定义和主流 Harness 调研见 [context_management_research.md](context_management_research.md)。
 
 ## 正式清单与开发批次的界线
