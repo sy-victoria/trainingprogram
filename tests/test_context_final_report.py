@@ -1,0 +1,48 @@
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+docx = pytest.importorskip('docx')
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from analyze_context_study import paired_strata, seed_summary, write_csv
+from build_context_final_report import build, LABELS
+from summarize_context_study import summarize
+
+
+def test_final_report_uses_judged_matrix_and_actual_trace(tmp_path):
+    cases = [{'id':'case-short','benchmark':'bugsinpy','difficulty':'short'},
+             {'id':'case-long','benchmark':'swebench_verified','difficulty':'long'}]
+    manifest = tmp_path/'manifest.json'
+    manifest.write_text(json.dumps({'cases':cases}),encoding='utf-8')
+    summary_dir, analysis_dir = tmp_path/'summary', tmp_path/'analysis'
+    summary_dir.mkdir();analysis_dir.mkdir()
+    coverage, trials = [], []
+    for case in cases:
+        for seed in ('2026','2027','2028'):
+            for policy in LABELS:
+                status = ('unresolved' if case['id']=='case-long' and policy=='sliding_window'
+                          else 'resolved')
+                run_dir = tmp_path/'runs'/case['id']/f'{policy}-s{seed}'
+                coverage.append({'benchmark':case['benchmark'],'difficulty':case['difficulty'],
+                                 'instance_id':case['id'],'seed':seed,'policy':policy,
+                                 'status':status,'run_dir':str(run_dir)})
+                trials.append({'benchmark':case['benchmark'],'difficulty':case['difficulty'],
+                               'instance_id':case['id'],'seed':seed,'policy':policy,
+                               'judged':True,'infra_failure':0,'resolved':int(status=='resolved'),
+                               'total_tokens':100 if policy=='full_history' else 75,
+                               'model_calls':3,'tool_calls':2,'run_dir':str(run_dir)})
+    write_csv(summary_dir/'coverage.csv',coverage)
+    write_csv(summary_dir/'trials.csv',trials)
+    write_csv(summary_dir/'strategy-summary.csv',summarize(trials))
+    write_csv(analysis_dir/'seed-summary.csv',seed_summary(coverage,trials))
+    write_csv(analysis_dir/'paired-strata.csv',paired_strata(coverage,trials,repeats=100))
+    output = tmp_path/'teacher.docx'
+    result = build(manifest,summary_dir,analysis_dir,output)
+    assert result['complete'] and result['planned']==36
+    document = docx.Document(output)
+    paragraphs = '\n'.join(item.text for item in document.paragraphs)
+    assert '研究目的' in paragraphs and '实际运行记录' in paragraphs
+    assert 'case-long' in paragraphs and '2026' in paragraphs
+    assert len(document.tables)>=4
