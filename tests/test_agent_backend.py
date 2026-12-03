@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 
-from trainingprogram.agent_backend import CountedChatBackend
+from trainingprogram.agent_backend import CountedChatBackend, ModelPreflightRejected
 from trainingprogram.agent_ledger import AgentLedger, BudgetExceeded, UncertainRequest
 from trainingprogram.common import read_json
 
@@ -58,4 +58,15 @@ def test_no_context_truncation_or_counter_fallback(tmp_path):
     ledger,backend=setup(tmp_path,handle)
     with pytest.raises(BudgetExceeded,match='Context'):
         backend.chat({'messages':[{'role':'user','content':'x'}]})
+    assert read_json(tmp_path/'ledger.json')['calls']==0
+
+
+def test_preflight_http_500_requires_audit_without_spending_model_call(tmp_path):
+    def handle(request):
+        if request.method == 'GET':
+            return httpx.Response(200,json={'data':[{'id':'artifact-alias'}]})
+        return httpx.Response(500,text='Malformed historical tool arguments')
+    ledger,backend=setup(tmp_path,handle)
+    with pytest.raises(ModelPreflightRejected,match='HTTP 500'):
+        backend.chat({'messages':[{'role':'user','content':'repair'}]})
     assert read_json(tmp_path/'ledger.json')['calls']==0

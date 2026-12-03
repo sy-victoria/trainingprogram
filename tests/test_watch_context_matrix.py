@@ -20,6 +20,8 @@ def test_restart_only_after_safe_model_preflight(tmp_path):
     assert not watch.preflight_safe(error)
     error.write_text('RuntimeError: Agent failed; no console path\n', encoding='utf-8')
     assert not watch.preflight_safe(error)
+    error.write_text('ModelPreflightRejected: Token-count preflight HTTP 500\n', encoding='utf-8')
+    assert not watch.preflight_safe(error)
 
 
 def test_completion_requires_all_judge_files(tmp_path):
@@ -50,3 +52,5 @@ def test_tick_restarts_only_safe_controller_failure(tmp_path, monkeypatch):
     assert state['controllers'][0]['pid'] == 1234
     assert state['controllers'][0]['attempts'] == 1
     assert state['controllers'][1]['terminal'] == 'needs_audit'
+    assert not watch.tick(config, state)  # retry backoff prevents a tight loop
+    assert len(launches) == 1

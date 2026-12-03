@@ -97,10 +97,14 @@ def tick(config, state):
     for controller in state['controllers']:
         if controller.get('terminal') or alive(controller['pid']):
             continue
+        if time.time() < controller.get('next_retry_at', 0):
+            continue
         if completed(controller):
             controller['terminal'] = 'complete'
         elif preflight_safe(controller['err_log']):
             controller['attempts'] += 1
+            controller['next_retry_at'] = time.time() + min(
+                300, 20 * 2 ** min(controller['attempts'], 4))
             base = Path(config['state_path']).parent / 'watch'
             controller['out_log'] = str(base / f"{controller['name']}-retry-{controller['attempts']}.out.log")
             controller['err_log'] = str(base / f"{controller['name']}-retry-{controller['attempts']}.err.log")

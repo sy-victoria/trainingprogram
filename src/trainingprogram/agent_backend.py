@@ -14,6 +14,10 @@ class ModelPreflightUnavailable(RuntimeError):
     """No generation request was sent; this model step can be retried safely."""
 
 
+class ModelPreflightRejected(ModelPreflightUnavailable):
+    """The server rejected a preflight request; inspect it before retrying."""
+
+
 class CountedChatBackend:
     def __init__(self, base_url, model, ledger: AgentLedger, *, seed, temperature,
                  top_p, max_output_tokens, context_tokens, transport=None):
@@ -53,6 +57,9 @@ class CountedChatBackend:
             try:
                 models = client.get(self.base_url + '/models')
                 models.raise_for_status()
+            except httpx.HTTPStatusError as error:
+                raise ModelPreflightRejected(
+                    f'Model identity preflight HTTP {error.response.status_code}') from error
             except httpx.HTTPError as error:
                 raise ModelPreflightUnavailable('Model identity preflight unavailable') from error
             if [x['id'] for x in models.json()['data']] != [self.model]:
@@ -60,6 +67,10 @@ class CountedChatBackend:
             try:
                 count = client.post(self.base_url + '/chat/completions/input_tokens', json=payload)
                 count.raise_for_status()
+            except httpx.HTTPStatusError as error:
+                raise ModelPreflightRejected(
+                    f'Token-count preflight HTTP {error.response.status_code}: '
+                    + error.response.text[:300]) from error
             except httpx.HTTPError as error:
                 raise ModelPreflightUnavailable('Token-count preflight unavailable') from error
             prompt_tokens = count.json()['input_tokens']

@@ -1,4 +1,5 @@
 import pytest
+import json
 
 from trainingprogram.agent_context import CONTEXT_POLICIES
 from trainingprogram.agent_ledger import AgentLedger, BudgetExceeded
@@ -80,6 +81,8 @@ def test_malformed_model_tool_arguments_become_visible_feedback(tmp_path):
                                    'function':{'name':'list_files','arguments':'{"path":"unterminated'}}]}}]}
             assert request['messages'][-1]['role'] == 'tool'
             assert 'invalid_tool_arguments' in request['messages'][-1]['content']
+            normalized = request['messages'][-2]['tool_calls'][0]['function']['arguments']
+            assert json.loads(normalized) == {'__invalid_tool_arguments__':True}
             return {'choices':[{'message':{'role':'assistant','content':'I cannot continue.'}}]}
 
     class NoToolRuntime(Runtime):
@@ -94,6 +97,8 @@ def test_malformed_model_tool_arguments_become_visible_feedback(tmp_path):
     assert any('invalid_tool_arguments' in message.get('content','')
                for message in state['messages'])
     assert list((folder/'langgraph'/'tool_errors').glob('*.json'))
+    raw = next((folder/'langgraph'/'model_steps').glob('*.json')).read_text(encoding='utf-8')
+    assert 'unterminated' in raw
 
 
 def test_multiple_tool_calls_receive_one_error_each(tmp_path):

@@ -1,6 +1,6 @@
 # 上下文管理对照实验：执行与核验
 
-正式执行使用 `studies/context_v9/manifest.json` 的冻结题目清单与新的 `context-study-v10` 运行目录。先前 `context-study-v9` 中的 95 条运行用于发现工具参数解析缺陷，属于开发运行，不能与修复后的正式结果混算。修复后，模型返回无效 JSON 参数或一次返回多个工具调用时，Agent 会收到明确的工具错误并在原有决策预算内自行调整；原始响应和错误收据均保留。
+正式执行使用 `studies/context_v9/manifest.json` 的冻结题目清单与 `context-study-v11` 运行目录。先前的 `context-study-v9` 95 条与 `context-study-v10` 56 条均为开发运行，不与正式结果混算。v10 发现 llama.cpp 在下一轮 Token 计数时会重新解析历史中的工具参数：即使 Agent 已把不完整参数当作工具错误，原始坏参数仍使预检持续返回 500。v11 将原始模型响应留在审计文件，在发回模型的历史中改用合法 JSON 错误占位，并把 HTTP 500 与可自动恢复的断线区分开。
 
 长时间从本地调用云端模型时可运行 `scripts/watch_context_matrix.py --config <本地配置文件>` 监护 SSH 隧道与三条队列。配置文件不入库，需给出 `cwd`、`state_path`、每条 `tunnels` 的端口／PID／重启命令及日志路径，以及每条 `controllers` 的名称／PID／原命令／运行根目录／预期判题数／日志路径。监护器只在模型身份或 Token 计数预检失败、可证明生成请求尚未发送时重启队列；未知异常记为 `needs_audit`，不自动重新采样。`watch-state.json` 保留重启次数和当前 PID。电脑关机后进程不会自动恢复，须重新检查状态后启动监护器。
 
@@ -106,18 +106,18 @@ python scripts/summarize_context_study.py `
 ```powershell
 python scripts/summarize_context_study.py `
   --manifest studies/context_v9/manifest.json `
-  --run-root D:\path\context-study-v9\bugs-gpu0 `
-  --run-root-parent D:\path\context-study-v9\swe-gpu6 `
-  --run-root-parent D:\path\context-study-v9\swe-gpu7 `
-  --output D:\path\context-study-v9\summary
+  --run-root D:\path\context-study-v11\bugs-gpu0 `
+  --run-root-parent D:\path\context-study-v11\swe-gpu6 `
+  --run-root-parent D:\path\context-study-v11\swe-gpu7 `
+  --output D:\path\context-study-v11\summary
 ```
 
 正式报告统计需要再运行完整性门禁：
 
 ```powershell
 python scripts/analyze_context_study.py `
-  --summary D:\path\context-study-v9\summary `
-  --output D:\path\context-study-v9\analysis
+  --summary D:\path\context-study-v11\summary `
+  --output D:\path\context-study-v11\analysis
 ```
 
 若 1,080 个预定组合中仍有缺失、未判题或基础设施失败，脚本会报错；仅制作标明“阶段性”的预览时可加 `--allow-partial`。输出的 `seed-summary.csv` 按基准、难度、随机种子和策略列出分母、完成率与资源消耗；`paired-strata.csv` 在同题同种子下比较各策略与完整历史，95% 区间按题目为单位进行固定种子的 bootstrap，避免把同一题的三个种子当成三个独立题目。`audit.json` 保留预定、已记录和各状态数量。正式报告只引用门禁通过的输出。
@@ -127,8 +127,8 @@ python scripts/analyze_context_study.py `
 ```powershell
 python scripts/build_context_final_report.py `
   --manifest studies/context_v9/manifest.json `
-  --summary D:\path\context-study-v10\summary `
-  --analysis D:\path\context-study-v10\analysis `
+  --summary D:\path\context-study-v11\summary `
+  --analysis D:\path\context-study-v11\analysis `
   --output deliverables/Coding_Agent_上下文管理实验报告_正式版.docx
 ```
 
@@ -137,7 +137,7 @@ python scripts/build_context_final_report.py `
 ```powershell
 python scripts/render_context_demo.py `
   --manifest studies/context_v9/manifest.json `
-  --summary D:\path\context-study-v10\summary `
+  --summary D:\path\context-study-v11\summary `
   --output deliverables/context_study_demo.md
 ```
 

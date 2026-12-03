@@ -36,3 +36,11 @@ def test_bug_judge_proof_requires_actual_case_id(tmp_path):
     assert 'Empty patch' in demo.judge_proof(run,'case','bugsinpy')
     with pytest.raises(ValueError,match='omitted case'):
         demo.judge_proof(run,'different','bugsinpy')
+
+
+def test_swe_empty_patch_is_a_judged_failure(tmp_path):
+    run = tmp_path/'run'
+    run.mkdir()
+    (run/'judge-result.json').write_text('{"resolved_ids":[],"unresolved_ids":[],'
+                                         '"empty_patch_ids":["case"]}',encoding='utf-8')
+    assert '空补丁' in demo.judge_proof(run,'case','swebench_verified')

@@ -1,4 +1,5 @@
 """Native LangGraph scheduler with SQLite checkpoints and shared SWE tools."""
+import copy
 import json
 from typing import Annotated, NotRequired, TypedDict
 
@@ -99,7 +100,19 @@ def run_langgraph(runtime, backend, decision=None, context_policy='structured_me
                                   'compaction': compaction, 'preflight_safe': True})
                 raise
             write_json(path, {'key': key, 'response': response, 'context_policy': context_policy, 'compaction': compaction})
-        message = response['choices'][0]['message']
+        # llama.cpp parses tool-call arguments again when counting the next
+        # prompt. Preserve the raw response above, but normalize malformed
+        # arguments in checkpoint history so the model can see the tool error.
+        message = copy.deepcopy(response['choices'][0]['message'])
+        for call in message.get('tool_calls', []):
+            function = call.get('function', {})
+            raw = function.get('arguments')
+            try:
+                parsed = json.loads(raw)
+                if not isinstance(parsed, dict):
+                    raise ValueError('Tool arguments must be a JSON object')
+            except (json.JSONDecodeError, TypeError, ValueError):
+                function['arguments'] = '{"__invalid_tool_arguments__":true}'
         return {'messages': [message]}
 
     def tool(state):
@@ -125,6 +138,14 @@ def run_langgraph(runtime, backend, decision=None, context_policy='structured_me
                 'message': str(error), 'tool': function['name']}, ensure_ascii=False)
             write_json(folder/'tool_errors'/f'{operation}.json',
                        {'tool': function['name'], 'raw_arguments': function.get('arguments'),
+                        'result': result})
+            return {'messages': [{'role': 'tool', 'tool_call_id': call['id'], 'content': result}]}
+        if args.get('__invalid_tool_arguments__') is True:
+            result = json.dumps({'returncode': 2, 'error': 'invalid_tool_arguments',
+                'message': 'The model supplied malformed JSON arguments. Retry with one valid JSON object.',
+                'tool': function['name']}, ensure_ascii=False)
+            write_json(folder/'tool_errors'/f'{operation}.json',
+                       {'tool': function['name'], 'raw_response_file': str(folder/'model_steps'),
                         'result': result})
             return {'messages': [{'role': 'tool', 'tool_call_id': call['id'], 'content': result}]}
         if function['name']=='finish':

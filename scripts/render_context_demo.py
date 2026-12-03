@@ -61,7 +61,8 @@ def tool_rows(run_dir, limit=10):
 def judge_proof(run, case, benchmark):
     root = Path(run)
     result = json.loads((root/'judge-result.json').read_text(encoding='utf-8'))
-    if case not in result.get('resolved_ids',[]) + result.get('unresolved_ids',[]):
+    if case not in (result.get('resolved_ids',[]) + result.get('unresolved_ids',[])
+                    + result.get('empty_patch_ids',[])):
         raise ValueError(f'Independent judge omitted case {case}: {root}')
     if benchmark == 'bugsinpy':
         if result.get('judge_exit') == 0:
@@ -71,6 +72,8 @@ def judge_proof(run, case, benchmark):
             return f'隔离容器回归测试退出码 0；{short(test_line,100)}'
         reason = result.get('reason') or f"退出码 {result.get('judge_exit')}"
         return f'隔离判题：{short(reason,100)}'
+    if case in result.get('empty_patch_ids',[]):
+        return '官方判题：空补丁，未运行测试；计为未解决'
     case_root = root.parents[2]
     reports = list((case_root/'judge'/root.name/'logs'/'evaluation').glob('**/report.json'))
     if len(reports) != 1:

@@ -35,6 +35,10 @@ def test_queue_requires_every_independent_judgment(tmp_path):
             json.dumps({"resolved_ids": [case], "unresolved_ids": [],
                         "infra_failure_ids": []}), encoding="utf-8")
     queue.verify_case(tmp_path, case)
+    (tmp_path / "trials" / case / "sliding_window-s2026" / "judge-result.json").write_text(
+        json.dumps({"resolved_ids": [], "unresolved_ids": [],
+                    "empty_patch_ids": [case], "infra_failure_ids": []}), encoding="utf-8")
+    queue.verify_case(tmp_path, case)
     (tmp_path / "trials" / case / "sliding_window-s2026" / "judge-result.json").unlink()
     with pytest.raises(RuntimeError, match="Incomplete judgments"):
         queue.verify_case(tmp_path, case)

@@ -48,7 +48,8 @@ def verify_case(case_root, case):
             continue
         if case in result.get("infra_failure_ids", []):
             raise RuntimeError(f"Infrastructure failure in {run}")
-        if case not in result.get("resolved_ids", []) + result.get("unresolved_ids", []):
+        if case not in (result.get("resolved_ids", []) + result.get("unresolved_ids", [])
+                        + result.get("empty_patch_ids", [])):
             raise RuntimeError(f"Judgment missing case ID in {run}")
         found.add((seed, policy))
     if found != expected:
