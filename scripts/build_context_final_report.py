@@ -246,7 +246,11 @@ def build(manifest_path, summary_dir, analysis_dir, judge_audit_path, output,
             raise ValueError(f'Infrastructure attempt directory missing: {infra_attempts}')
         retries = [json.loads(path.read_text(encoding='utf-8'))
                    for path in sorted(Path(infra_attempts).glob('**/retry-audit.json'))]
-        doc.add_paragraph(f'基础设施重试共 {len(retries)} 次。已发出生成请求后超时的尝试保留原始账本；'
+        retry_calls = sum(int(item.get('model_calls_reserved', 0)) for item in retries)
+        retry_tokens = sum(int(item.get('tokens_reserved', 0)) for item in retries)
+        doc.add_paragraph(f'基础设施重试共 {len(retries)} 次；归档尝试预留模型调用 '
+                          f'{retry_calls:,} 次、Token {retry_tokens:,}。这些资源消耗单独披露，'
+                          '不计入各策略的正式均值。已发出生成请求后超时的尝试保留原始账本；'
                           '只从冻结输入重跑完整试次，不从不确定模型步骤继续。')
         if retries:
             table(doc,['归档试次','原因','重试范围'],

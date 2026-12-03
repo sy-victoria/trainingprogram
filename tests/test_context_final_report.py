@@ -49,7 +49,8 @@ def test_final_report_uses_judged_matrix_and_actual_trace(tmp_path):
     retry=infra/'case-long'/'attempt1'/'retry-audit.json'
     retry.parent.mkdir(parents=True)
     retry.write_text(json.dumps({'original_relative_path':'swe-gpu6/case-long/history_summary-s2026',
-                                 'reason':'read timeout','retry_scope':'entire trial'}))
+                                 'reason':'read timeout','retry_scope':'entire trial',
+                                 'model_calls_reserved':2,'tokens_reserved':1024}))
     output = tmp_path/'teacher.docx'
     result = build(manifest,summary_dir,analysis_dir,judge_audit,output,infra)
     assert result['complete'] and result['planned']==36
@@ -58,6 +59,7 @@ def test_final_report_uses_judged_matrix_and_actual_trace(tmp_path):
     assert '研究目的' in paragraphs and '实际运行记录' in paragraphs
     assert 'case-long' in paragraphs and '2026' in paragraphs
     assert '基础设施重试共 1 次' in paragraphs
+    assert '预留模型调用 2 次、Token 1,024' in paragraphs
     assert len(document.tables)>=4
 
     judge_audit.write_text(json.dumps(dict(complete=True,planned=36,
