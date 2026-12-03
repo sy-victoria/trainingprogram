@@ -5,6 +5,7 @@ are rejected by default so a teacher-facing table cannot silently omit cases.
 """
 import argparse
 import csv
+import hashlib
 import json
 import random
 import statistics
@@ -124,6 +125,10 @@ def main():
     coverage = read_csv(args.summary / 'coverage.csv')
     trials = read_csv(args.summary / 'trials.csv')
     result = audit(coverage, trials, args.allow_partial)
+    result['coverage_sha256'] = hashlib.sha256(
+        (args.summary / 'coverage.csv').read_bytes()).hexdigest()
+    result['trials_sha256'] = hashlib.sha256(
+        (args.summary / 'trials.csv').read_bytes()).hexdigest()
     args.output.mkdir(parents=True, exist_ok=True)
     write_csv(args.output / 'seed-summary.csv', seed_summary(coverage, trials))
     comparisons = paired_strata(coverage, trials)

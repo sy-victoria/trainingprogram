@@ -1,4 +1,5 @@
 import json
+import hashlib
 import sys
 from pathlib import Path
 
@@ -38,11 +39,22 @@ def test_final_report_uses_judged_matrix_and_actual_trace(tmp_path):
     write_csv(summary_dir/'strategy-summary.csv',summarize(trials))
     write_csv(analysis_dir/'seed-summary.csv',seed_summary(coverage,trials))
     write_csv(analysis_dir/'paired-strata.csv',paired_strata(coverage,trials,repeats=100))
+    sources={f'{name}_sha256':hashlib.sha256((summary_dir/f'{name}.csv').read_bytes()).hexdigest()
+             for name in ('coverage','trials')}
+    (analysis_dir/'audit.json').write_text(json.dumps(dict(complete=True,planned=36,**sources)))
+    judge_audit=tmp_path/'judge-audit.json'
+    judge_audit.write_text(json.dumps(dict(complete=True,planned=36,
+                                         verified_judgments=36,**sources)))
     output = tmp_path/'teacher.docx'
-    result = build(manifest,summary_dir,analysis_dir,output)
+    result = build(manifest,summary_dir,analysis_dir,judge_audit,output)
     assert result['complete'] and result['planned']==36
     document = docx.Document(output)
     paragraphs = '\n'.join(item.text for item in document.paragraphs)
     assert '研究目的' in paragraphs and '实际运行记录' in paragraphs
     assert 'case-long' in paragraphs and '2026' in paragraphs
     assert len(document.tables)>=4
+
+    judge_audit.write_text(json.dumps(dict(complete=True,planned=36,
+                                         verified_judgments=35,**sources)))
+    with pytest.raises(ValueError,match='Not all independent judgments'):
+        build(manifest,summary_dir,analysis_dir,judge_audit,tmp_path/'invalid.docx')

@@ -118,7 +118,7 @@ def trace_text(selected):
                if divergent else '这题没有拉开完成结果，展示的是过程与资源差异。'))
 
 
-def build(manifest_path, summary_dir, analysis_dir, output):
+def build(manifest_path, summary_dir, analysis_dir, judge_audit_path, output):
     manifest_bytes = manifest_path.read_bytes()
     manifest = json.loads(manifest_bytes)
     coverage = read_csv(summary_dir/'coverage.csv')
@@ -129,6 +129,16 @@ def build(manifest_path, summary_dir, analysis_dir, output):
     expected = len(manifest['cases']) * len({r['seed'] for r in coverage}) * len(LABELS)
     if gate['planned'] != expected or len(trials) != expected:
         raise ValueError('Observed result count differs from frozen manifest')
+    sources = {'coverage_sha256':hashlib.sha256((summary_dir/'coverage.csv').read_bytes()).hexdigest(),
+               'trials_sha256':hashlib.sha256((summary_dir/'trials.csv').read_bytes()).hexdigest()}
+    for audit_path in (analysis_dir/'audit.json', judge_audit_path):
+        proof = json.loads(audit_path.read_text(encoding='utf-8'))
+        if (not proof.get('complete') or proof.get('planned') != expected
+                or any(proof.get(key) != value for key,value in sources.items())):
+            raise ValueError(f'Analysis or judge audit is stale/incomplete: {audit_path}')
+    judge_proof = json.loads(judge_audit_path.read_text(encoding='utf-8'))
+    if judge_proof.get('verified_judgments') != expected:
+        raise ValueError('Not all independent judgments were audited')
     summary = read_csv(summary_dir/'strategy-summary.csv')
     paired = read_csv(analysis_dir/'paired-strata.csv')
     seeds = read_csv(analysis_dir/'seed-summary.csv')
@@ -246,9 +256,11 @@ def main():
     parser.add_argument('--manifest',type=Path,required=True)
     parser.add_argument('--summary',type=Path,required=True)
     parser.add_argument('--analysis',type=Path,required=True)
+    parser.add_argument('--judge-audit',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
     args = parser.parse_args()
-    print(json.dumps(build(args.manifest,args.summary,args.analysis,args.output),ensure_ascii=False))
+    print(json.dumps(build(args.manifest,args.summary,args.analysis,args.judge_audit,args.output),
+                     ensure_ascii=False))
 
 
 if __name__ == '__main__':
