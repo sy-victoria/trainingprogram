@@ -9,6 +9,9 @@ description = "Reproducible coding agent and Qwen quantization coursework"
 requires-python = ">=3.11,<3.13"
 dependencies = ["langgraph", "langgraph-checkpoint-sqlite", "httpx", "huggingface-hub", "psutil"]
 
+[project.optional-dependencies]
+report = ["python-docx==1.2.0", "lxml==6.2.1"]
+
 [project.scripts]
 tp = "trainingprogram.cli:main"
 
