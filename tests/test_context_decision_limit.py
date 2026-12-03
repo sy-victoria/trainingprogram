@@ -68,3 +68,52 @@ def test_preflight_connection_loss_can_resume_without_uncertain_resample(tmp_pat
     with pytest.raises(BudgetExceeded,match='decision limit'):
         run_langgraph(runtime,backend,max_steps=1)
     assert backend.decisions==1
+
+
+def test_malformed_model_tool_arguments_become_visible_feedback(tmp_path):
+    class MalformedThenFinish(RepeatingBackend):
+        def chat(self, request):
+            self.decisions += 1
+            if self.decisions == 1:
+                return {'choices':[{'message':{'role':'assistant','content':'',
+                    'tool_calls':[{'id':'bad-args','type':'function',
+                                   'function':{'name':'list_files','arguments':'{"path":"unterminated'}}]}}]}
+            assert request['messages'][-1]['role'] == 'tool'
+            assert 'invalid_tool_arguments' in request['messages'][-1]['content']
+            return {'choices':[{'message':{'role':'assistant','content':'I cannot continue.'}}]}
+
+    class NoToolRuntime(Runtime):
+        def invoke(self,*args):
+            raise AssertionError('Malformed arguments must not reach a tool')
+
+    folder = tmp_path/'malformed'
+    backend = MalformedThenFinish()
+    state = run_langgraph(NoToolRuntime(folder), backend, context_policy='full_history', max_steps=3)
+    assert state['phase'] == 'finished'
+    assert backend.decisions == 2
+    assert any('invalid_tool_arguments' in message.get('content','')
+               for message in state['messages'])
+    assert list((folder/'langgraph'/'tool_errors').glob('*.json'))
+
+
+def test_multiple_tool_calls_receive_one_error_each(tmp_path):
+    class MultipleThenFinish(RepeatingBackend):
+        def chat(self, request):
+            self.decisions += 1
+            if self.decisions == 1:
+                calls = [{'id':f'extra-{i}','type':'function',
+                          'function':{'name':'list_files','arguments':'{}'}} for i in range(2)]
+                return {'choices':[{'message':{'role':'assistant','content':'',
+                                              'tool_calls':calls}}]}
+            feedback = request['messages'][-2:]
+            assert [message['tool_call_id'] for message in feedback] == ['extra-0','extra-1']
+            assert all('multiple_tool_calls' in message['content'] for message in feedback)
+            return {'choices':[{'message':{'role':'assistant','content':'Done.'}}]}
+
+    class NoToolRuntime(Runtime):
+        def invoke(self,*args):
+            raise AssertionError('Multiple calls must not be executed')
+
+    state = run_langgraph(NoToolRuntime(tmp_path/'multiple'),MultipleThenFinish(),
+                          context_policy='full_history',max_steps=3)
+    assert state['phase'] == 'finished'

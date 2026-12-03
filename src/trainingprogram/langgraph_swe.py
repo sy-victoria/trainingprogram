@@ -100,15 +100,33 @@ def run_langgraph(runtime, backend, decision=None, context_policy='structured_me
                 raise
             write_json(path, {'key': key, 'response': response, 'context_policy': context_policy, 'compaction': compaction})
         message = response['choices'][0]['message']
-        if len(message.get('tool_calls', [])) > 1:
-            raise ValueError('Multiple tool calls violate one-action protocol')
         return {'messages': [message]}
 
     def tool(state):
-        call = state['messages'][-1]['tool_calls'][0]
+        calls = state['messages'][-1]['tool_calls']
+        if len(calls) > 1:
+            result = json.dumps({'returncode': 2, 'error': 'multiple_tool_calls',
+                'message': 'Call exactly one tool per decision; retry with one action.'})
+            operation = f"langgraph-{len(state['messages']):05}"
+            write_json(folder/'tool_errors'/f'{operation}.json',
+                       {'tools': [item.get('function', {}).get('name') for item in calls],
+                        'result': result})
+            return {'messages': [{'role': 'tool', 'tool_call_id': item['id'],
+                                  'content': result} for item in calls]}
+        call = calls[0]
         function = call['function']
         operation = f"langgraph-{len(state['messages']):05}"
-        args = json.loads(function['arguments'])
+        try:
+            args = json.loads(function['arguments'])
+            if not isinstance(args, dict):
+                raise ValueError('Tool arguments must be a JSON object')
+        except (json.JSONDecodeError, TypeError, ValueError) as error:
+            result = json.dumps({'returncode': 2, 'error': 'invalid_tool_arguments',
+                'message': str(error), 'tool': function['name']}, ensure_ascii=False)
+            write_json(folder/'tool_errors'/f'{operation}.json',
+                       {'tool': function['name'], 'raw_arguments': function.get('arguments'),
+                        'result': result})
+            return {'messages': [{'role': 'tool', 'tool_call_id': call['id'], 'content': result}]}
         if function['name']=='finish':
             result=runtime.invoke('finish',args,operation)
             return {'messages':[{'role':'tool','tool_call_id':call['id'],'content':result}],

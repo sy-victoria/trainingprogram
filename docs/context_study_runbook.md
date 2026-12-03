@@ -1,5 +1,7 @@
 # 上下文管理对照实验：执行与核验
 
+正式执行使用 `studies/context_v9/manifest.json` 的冻结题目清单与新的 `context-study-v10` 运行目录。先前 `context-study-v9` 中的 95 条运行用于发现工具参数解析缺陷，属于开发运行，不能与修复后的正式结果混算。修复后，模型返回无效 JSON 参数或一次返回多个工具调用时，Agent 会收到明确的工具错误并在原有决策预算内自行调整；原始响应和错误收据均保留。
+
 本研究在第一次作业的 LangGraph Coding Agent 上只改变模型可见历史。目标是回答：不同上下文策略对真实软件修复任务的完成率、累计 Token、模型调用次数有何影响。六种策略的定义和主流 Harness 调研见 [context_management_research.md](context_management_research.md)。
 
 ## 正式清单与开发批次的界线
