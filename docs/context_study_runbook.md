@@ -152,3 +152,17 @@ python scripts/render_context_demo.py `
 ```
 
 录制前先核对演示页与对应运行目录中的 `judge-result.json`、`accounting/ledger.json` 和 `workspace/control/operations/`；短摘录只帮助讲解，完整证据仍以原始文件为准。正式提交时要重新从完整矩阵生成演示页，不用阶段性预览冒充最终统计。
+
+最后导出公开结果目录与本地完整证据包。导出器要求 1,080 条全部完成且统计审计、逐题判题审计的输入哈希一致；公开 CSV 将本机绝对路径改为相对路径，并附每条运行的状态、配置、Token 账本、补丁、判题文件哈希。原始模型请求、工具轨迹和判题输出只进入单独的本地 ZIP，需检查体积与内容后再决定分享方式，不把模型权重、工作区源码快照或 SSH 配置打包。
+
+```powershell
+python scripts/export_context_results.py `
+  --manifest studies/context_v9/manifest.json `
+  --replacement-audit studies/context_v9/replacement-audit.json `
+  --shards studies/context_v9/shards.json `
+  --summary D:\path\context-study-v11\summary `
+  --analysis D:\path\context-study-v11\analysis `
+  --judge-audit D:\path\context-study-v11\judge-audit.json `
+  --public-dir deliverables/context_v11_results `
+  --raw-zip D:\path\context-study-v11\raw-evidence.zip
+```
